@@ -32,6 +32,7 @@
 
 <main class="wrap wide" id="app" style="padding-bottom:60px"></main>
 
+<script src="assets/vendor/qrcode.min.js"></script>
 <script src="assets/config.js"></script>
 <script src="assets/app.js"></script>
 <script>
@@ -169,7 +170,12 @@
         '<div class="row mt-2 small muted flexwrap" style="gap:4px 14px"><span>Kode <b style="font-family:monospace;color:var(--navy)">' + esc(x.kode) + '</b></span>' +
         (x.waktuKonfirmasi ? '<span>Konfirmasi: ' + esc(x.waktuKonfirmasi) + ' (' + esc(x.konfirmasiVia) + ')</span>' : '') +
         (x.waktuHadir ? '<span>Datang: ' + esc(x.waktuHadir) + (x.petugas ? ' · ' + esc(x.petugas) : '') + '</span>' : '') + '</div>' +
-        '<div class="btn-row mt-2"><a class="btn sm outline" target="_blank" rel="noopener" href="' + esc(inviteUrl(x.kode)) + '">Lihat undangan</a><button class="btn sm outline" id="cp">Salin link</button></div>' +
+        '<div class="admin-qr mt-2"><div class="aq" id="mQr"></div><div class="grow">' +
+          '<div class="small muted">QR absensi (selalu tersedia untuk panitia)</div>' +
+          '<div class="kode-text" style="margin-top:4px;font-size:15px">' + esc(x.kode) + '</div>' +
+          '<div class="row flexwrap mt-2" style="gap:6px"><button class="btn sm gold" id="dlQr">Unduh QR</button>' +
+          '<button class="btn sm outline" id="cp">Salin link</button>' +
+          '<a class="btn sm outline" target="_blank" rel="noopener" href="' + esc(inviteUrl(x.kode)) + '">Lihat undangan</a></div></div></div>' +
         '<hr class="divider">') +
       '<div class="section-label">Data tamu</div>' +
       '<div class="grid-2">' + opt('e_kat', 'Kategori', ['VVIP', 'VIP', 'Sivitas', 'Wisudawan'], x.kategori) + opt('e_jen', 'Jenis undangan', ['Cetak', 'Digital'], x.jenis) + '</div>' +
@@ -187,6 +193,8 @@
     const el = m.el;
     $('#e_kat', el).onchange = e => $('#wisFields', el).classList.toggle('hidden', e.target.value !== 'Wisudawan');
     const cp = $('#cp', el); if (cp) cp.onclick = () => copy(inviteUrl(x.kode));
+    const mq = $('#mQr', el);
+    if (mq) { App.makeQR(mq, inviteUrl(x.kode), 224); $('#dlQr', el).onclick = () => App.downloadQr(mq, x, D.settings.nama_acara); }
     $('#save', el).onclick = () => busy($('#save', el), async () => {
       const fields = {
         kategori: $('#e_kat', el).value, jenis: $('#e_jen', el).value, nama: $('#e_nama', el).value, jabatan: $('#e_jab', el).value,
@@ -218,8 +226,8 @@
       (S.tanggal ? ' pada ' + S.tanggal : '') + (S.waktu ? ', pukul ' + S.waktu : '') + (S.tempat ? ', bertempat di ' + S.tempat : '') + '.\n\n' +
       'Silakan buka undangan, konfirmasi kehadiran, dan simpan QR absensi melalui link berikut:\n' + base + '\n\n' +
       '• Wisudawan: masukkan NIM dan nama ibu kandung\n• Sivitas: cari dan pilih nama Anda\n\n' +
-      (S.tenggat_konfirmasi ? 'Mohon konfirmasi paling lambat ' + S.tenggat_konfirmasi + '.\n' : '') +
-      'QR absensi ditunjukkan kepada panitia saat registrasi di hari H.\n\nTerima kasih.\nPanitia Wisuda';
+      (S.tenggat_konfirmasi ? 'Mohon konfirmasi paling lambat ' + App.fmtTanggal(S.tenggat_konfirmasi) + '.\n' : '') +
+      'QR absensi akan muncul setelah konfirmasi Hadir, dan ditunjukkan kepada panitia saat registrasi di hari H.\n\nTerima kasih.\nPanitia Wisuda';
     app.innerHTML =
       '<div class="card mt-3"><div class="section-label">Untuk grup WhatsApp</div><h2>Link undangan umum</h2>' +
         '<p class="small muted">Bagikan ke grup wisudawan dan grup sivitas. Wisudawan membuka dengan NIM + nama ibu; sivitas memilih nama.</p>' +
@@ -250,7 +258,7 @@
         f('nama_acara', 'Nama acara') + f('subjudul', 'Subjudul', 'Teks kecil di bawah judul (opsional)') +
         '<div class="grid-2">' + f('tanggal', 'Hari, tanggal', 'Contoh: Sabtu, 19 Desember 2026') + f('waktu', 'Waktu', 'Contoh: 07.30 WIB s.d. selesai') + '</div>' +
         f('tempat', 'Tempat') + f('alamat', 'Alamat', 'Opsional') + f('link_maps', 'Link Google Maps', 'Opsional') +
-        '<div class="grid-2">' + f('tenggat_konfirmasi', 'Batas konfirmasi', 'Kosongkan bila tidak ada batas', 'date') + f('kontak_panitia', 'Kontak panitia', 'Contoh: Reni (Humas) 08xxxx') + '</div>' +
+        '<div class="grid-2">' + f('tenggat_konfirmasi', 'Batas konfirmasi', S.tenggat_konfirmasi ? 'Tampil di undangan: ' + esc(App.fmtTanggal(S.tenggat_konfirmasi)) + ' (dibuka s.d. pukul 23.59 WIB)' : 'Kosongkan bila tidak ada batas', 'date') + f('kontak_panitia', 'Kontak panitia', 'Contoh: Reni (Humas) 08xxxx') + '</div>' +
         '<hr class="divider"><div class="section-label">Keamanan</div>' +
         '<div class="grid-2">' + f('pin_panitia', 'PIN panitia (scan)', 'Minimal 4 karakter') + f('pin_admin', 'PIN admin', 'Minimal 4 karakter. Jika diubah, Anda perlu masuk ulang.') + '</div>' +
         '<div id="sErr"></div><button class="btn" id="saveS">Simpan pengaturan</button></div>';

@@ -122,6 +122,50 @@
 
   function pct(a, b) { return b ? Math.round((a / b) * 100) : 0; }
 
+  // "2026-12-15" → "Selasa, 15 Desember 2026"
+  function fmtTanggal(s) {
+    const m = String(s || '').match(/^(\d{4})-(\d{2})-(\d{2})$/);
+    if (!m) return s || '';
+    const d = new Date(+m[1], +m[2] - 1, +m[3]);
+    const hari = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'][d.getDay()];
+    const bulan = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'][d.getMonth()];
+    return hari + ', ' + d.getDate() + ' ' + bulan + ' ' + d.getFullYear();
+  }
+
+  // Unduh QR sebagai gambar PNG berlabel (nama + kode)
+  function downloadQr(qrEl, t, judulAcara) {
+    const cv = qrEl.querySelector('canvas');
+    const im = qrEl.querySelector('img');
+    const src = cv ? cv.toDataURL('image/png') : (im && im.src);
+    if (!src) return;
+    const c = document.createElement('canvas');
+    const W = 600, H = 760; c.width = W; c.height = H;
+    const g = c.getContext('2d');
+    g.fillStyle = '#ffffff'; g.fillRect(0, 0, W, H);
+    g.fillStyle = '#0f2a4a'; g.fillRect(0, 0, W, 96);
+    g.fillStyle = '#b8893b'; g.fillRect(0, 96, W, 4);
+    g.fillStyle = '#ffffff'; g.textAlign = 'center';
+    g.font = '700 26px "Plus Jakarta Sans", sans-serif'; g.fillText('QR Absensi Wisuda', W / 2, 46);
+    g.font = '500 17px "Plus Jakarta Sans", sans-serif'; g.fillText(judulAcara || '', W / 2, 76, W - 40);
+    const img = new Image();
+    img.onload = () => {
+      g.drawImage(img, 110, 130, 380, 380);
+      g.fillStyle = '#0f2a4a'; g.font = '700 26px "Plus Jakarta Sans", sans-serif';
+      const words = String(displayName(t)).split(' '); let line = '', lines = [];
+      words.forEach(w => { const x = line ? line + ' ' + w : w; if (g.measureText(x).width > W - 60 && line) { lines.push(line); line = w; } else line = x; });
+      lines.push(line);
+      lines.slice(0, 3).forEach((l, i) => g.fillText(l, W / 2, 570 + i * 32));
+      g.fillStyle = '#687385'; g.font = '600 22px monospace'; g.fillText(t.kode, W / 2, 700);
+      const a = document.createElement('a');
+      a.href = c.toDataURL('image/png'); a.download = 'QR-Wisuda-' + t.kode + '.png';
+      document.body.appendChild(a); a.click(); a.remove();
+      toast('QR diunduh. Jika tidak tersimpan, screenshot layar ini.');
+    };
+    img.src = src;
+  }
+
+  const LOGO = 'assets/logo-itb.png';
+
   const icon = {
     calendar: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="5" width="18" height="16" rx="1"/><path d="M16 3v4M8 3v4M3 10h18"/></svg>',
     clock: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>',
@@ -130,8 +174,9 @@
     alert: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 8v5M12 16.5v.5"/><circle cx="12" cy="12" r="9.5"/></svg>',
     x: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>',
     chev: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 6l6 6-6 6"/></svg>',
+    lock: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="5" y="10.5" width="14" height="10" rx="1"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/></svg>',
     user: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg>'
   };
 
-  window.App = { $, $$, esc, api, store, toast, modal, confirmBox, busy, siteBase, inviteUrl, displayName, displaySub, initials, katBadge, konfBadge, hadirBadge, makeQR, pct, icon };
+  window.App = { $, $$, esc, api, store, toast, modal, confirmBox, busy, siteBase, inviteUrl, displayName, displaySub, initials, katBadge, konfBadge, hadirBadge, makeQR, pct, icon, fmtTanggal, downloadQr, LOGO };
 })();

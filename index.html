@@ -154,20 +154,41 @@
 
       '<div class="card mt-3" id="konfCard"></div>' +
 
-      '<div class="card mt-3 qr-box">' +
-        '<div class="section-label">QR Absensi Hari H</div>' +
-        '<p class="small muted mt-0">Tunjukkan QR ini kepada panitia di meja registrasi. Simpan atau screenshot layar ini.</p>' +
-        '<div class="qr-frame mt-2"><div id="qr"></div></div>' +
-        '<div class="kode-text">' + esc(T.kode) + '</div>' +
-        (T.statusHadir === 'Hadir' ? '<div class="mt-2"><span class="badge ok">✓ Sudah tercatat hadir ' + esc(T.jamHadir) + '</span></div>' : '') +
-        '<div class="btn-row mt-3"><button class="btn outline" id="saveQr">Simpan QR</button><button class="btn outline" id="shareBtn">Bagikan link</button></div>' +
-      '</div>' +
+      '<div class="card mt-3 qr-box" id="qrCard"></div>' +
       footer();
 
-    makeQR($('#qr'), inviteUrl(T.kode), 230);
-    $('#saveQr').onclick = saveQr;
-    $('#shareBtn').onclick = shareLink;
     renderKonf();
+    renderQr();
+  }
+
+  // QR tampil bila: undangan cetak (VVIP/VIP), sudah konfirmasi Hadir/Diwakilkan, atau sudah tercatat hadir
+  function qrAktif() {
+    return T.jenis === 'Cetak' || T.statusKonfirmasi === 'Hadir' || T.statusKonfirmasi === 'Diwakilkan' || T.statusHadir === 'Hadir';
+  }
+
+  function renderQr() {
+    const card = $('#qrCard');
+    if (!qrAktif()) {
+      const tidak = T.statusKonfirmasi === 'Tidak hadir';
+      card.innerHTML =
+        '<div class="section-label">QR Absensi Hari H</div>' +
+        '<div class="qr-locked"><div class="lk">' + icon.lock + '</div>' +
+        '<div style="font-weight:700">' + (tidak ? 'QR tidak diterbitkan' : 'QR belum tersedia') + '</div>' +
+        '<p class="small muted" style="margin:6px 0 0">' + (tidak
+          ? 'Anda mengonfirmasi tidak hadir. Jika rencana berubah, ubah konfirmasi menjadi Hadir untuk mendapatkan QR.'
+          : 'QR absensi akan muncul setelah Anda mengirim konfirmasi <b>Hadir</b> di atas.') + '</p></div>';
+      return;
+    }
+    card.innerHTML =
+      '<div class="section-label">QR Absensi Hari H</div>' +
+      '<p class="small muted mt-0">Tunjukkan QR ini kepada panitia di meja registrasi. Simpan atau screenshot layar ini.</p>' +
+      '<div class="qr-frame mt-2"><div id="qr"></div></div>' +
+      '<div class="kode-text">' + esc(T.kode) + '</div>' +
+      (T.statusHadir === 'Hadir' ? '<div class="mt-2"><span class="badge ok">✓ Sudah tercatat hadir ' + esc(T.jamHadir) + '</span></div>' : '') +
+      '<div class="btn-row mt-3"><button class="btn outline" id="saveQr">Simpan QR</button><button class="btn outline" id="shareBtn">Bagikan link</button></div>';
+    makeQR($('#qr'), inviteUrl(T.kode), 230);
+    $('#saveQr').onclick = () => App.downloadQr($('#qr'), T, S.nama_acara);
+    $('#shareBtn').onclick = shareLink;
   }
 
   function renderKonf(editing) {
@@ -207,7 +228,7 @@
 
     card.innerHTML =
       '<div class="section-label">Konfirmasi Kehadiran</div>' +
-      '<p class="small muted mt-0">Mohon konfirmasi' + (S.tenggat_konfirmasi ? ' paling lambat <b>' + esc(S.tenggat_konfirmasi) + '</b>' : '') + '.</p>' +
+      '<p class="small muted mt-0">Mohon konfirmasi' + (S.tenggat_konfirmasi ? ' paling lambat <b>' + esc(App.fmtTanggal(S.tenggat_konfirmasi)) + '</b>' : '') + '.</p>' +
       '<div class="choices">' + opts.map(o =>
         '<label class="choice" data-v="' + o[0] + '"><input type="radio" name="st" value="' + o[0] + '"><span class="dot"></span>' +
         '<span><div class="c-title">' + o[1] + '</div><div class="c-sub">' + o[2] + '</div></span></label>').join('') + '</div>' +
@@ -250,44 +271,12 @@
         T = r.tamu;
         toast('Terima kasih, konfirmasi tersimpan', 'ok');
         renderKonf(false);
+        renderQr();
+        if (qrAktif()) setTimeout(() => $('#qrCard').scrollIntoView({ behavior: 'smooth', block: 'start' }), 300);
       } catch (err) {
         $('#errK').innerHTML = '<div class="alert err" style="margin-bottom:12px">' + esc(err.message) + '</div>';
       }
     });
-  }
-
-  function saveQr() {
-    const src = $('#qr canvas') ? $('#qr canvas').toDataURL('image/png') : ($('#qr img') || {}).src;
-    if (!src) return;
-    // Buat gambar QR dengan nama tamu agar mudah dikenali di galeri
-    const c = document.createElement('canvas');
-    const W = 600, H = 760; c.width = W; c.height = H;
-    const g = c.getContext('2d');
-    g.fillStyle = '#ffffff'; g.fillRect(0, 0, W, H);
-    g.fillStyle = '#0f2a4a'; g.fillRect(0, 0, W, 96);
-    g.fillStyle = '#b8893b'; g.fillRect(0, 96, W, 4);
-    g.fillStyle = '#ffffff'; g.textAlign = 'center';
-    g.font = '700 26px "Plus Jakarta Sans", sans-serif'; g.fillText('QR Absensi Wisuda', W / 2, 46);
-    g.font = '500 17px "Plus Jakarta Sans", sans-serif'; g.fillText(S.nama_acara || '', W / 2, 76, W - 40);
-    const img = new Image();
-    img.onload = () => {
-      g.drawImage(img, 110, 130, 380, 380);
-      g.fillStyle = '#0f2a4a'; g.font = '700 26px "Plus Jakarta Sans", sans-serif';
-      wrapText(g, displayName(T), W / 2, 570, W - 60, 32);
-      g.fillStyle = '#687385'; g.font = '600 22px monospace'; g.fillText(T.kode, W / 2, 700);
-      const a = document.createElement('a');
-      a.href = c.toDataURL('image/png'); a.download = 'QR-Wisuda-' + T.kode + '.png';
-      document.body.appendChild(a); a.click(); a.remove();
-      toast('QR disimpan. Jika tidak tersimpan, screenshot layar ini.');
-    };
-    img.src = src;
-  }
-
-  function wrapText(g, text, x, y, maxW, lh) {
-    const words = String(text).split(' '); let line = ''; let lines = [];
-    words.forEach(w => { const t = line ? line + ' ' + w : w; if (g.measureText(t).width > maxW && line) { lines.push(line); line = w; } else line = t; });
-    lines.push(line); lines = lines.slice(0, 3);
-    lines.forEach((l, i) => g.fillText(l, x, y + i * lh));
   }
 
   async function shareLink() {

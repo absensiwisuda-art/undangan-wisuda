@@ -146,17 +146,23 @@
     return (m ? m[1] : text).toUpperCase().replace(/[^A-Z0-9]/g, '');
   }
 
-  async function process(text) {
+  async function process(text, paksa) {
     const kode = extractKode(text);
     if (!kode) return;
     paused = true;
     $('#resultBox').innerHTML = '<div class="result"><div class="r-body center"><span class="spinner"></span><div class="small muted mt-1">Memeriksa ' + esc(kode) + '…</div></div></div>';
     $('#resultBox').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
     try {
-      const r = await api('scan', { pin: sess.pin, kode, petugas: sess.petugas });
+      const r = await api('scan', { pin: sess.pin, kode, petugas: sess.petugas, paksa: paksa === true });
       if (r.stat) { stat = r.stat; drawStat(); }
       if (r.hasil === 'tidak_dikenal') { feedback('err'); return showResult('err', null, 'QR tidak dikenali', 'Kode ' + r.kode + ' tidak ada di daftar undangan.'); }
       current = r.tamu;
+      if (r.hasil === 'belum_konfirmasi') {
+        feedback('warn');
+        const tdk = r.tamu.statusKonfirmasi === 'Tidak hadir';
+        return showResult('warn', r.tamu, tdk ? 'Konfirmasi: tidak hadir' : 'Belum konfirmasi',
+          tdk ? 'Tamu sebelumnya menyatakan tidak hadir' : 'Tamu belum konfirmasi kehadiran', 'pending');
+      }
       if (r.hasil === 'sudah') { feedback('warn'); return showResult('warn', r.tamu, 'Sudah absen sebelumnya', 'Tercatat pukul ' + r.tamu.jamHadir); }
       feedback('ok'); showResult('ok', r.tamu, 'Tercatat hadir', 'Pukul ' + r.tamu.jamHadir);
     } catch (err) {
@@ -165,7 +171,7 @@
     }
   }
 
-  function showResult(type, t, title, sub) {
+  function showResult(type, t, title, sub, mode) {
     const ic = { ok: icon.check, warn: icon.alert, err: icon.x }[type];
     let body = '';
     if (t) {
@@ -187,12 +193,16 @@
       '<div class="result ' + type + '"><div class="r-head"><div class="r-ic">' + ic + '</div><div><div class="r-title">' + esc(title) + '</div>' +
       (t ? '<div class="small" style="opacity:.9">' + esc(sub) + '</div>' : '') + '</div></div>' +
       '<div class="r-body">' + body +
-        '<div class="btn-row mt-3">' + (t && t.statusHadir === 'Hadir' ? '<button class="btn danger outline" id="undo">Batalkan</button>' : '') +
-        '<button class="btn gold" id="next">Scan Berikutnya</button></div>' +
+        (mode === 'pending'
+          ? '<p class="small muted mt-3" style="margin-bottom:0">Belum dicatat hadir. Pastikan identitas tamu, lalu pilih tindakan.</p>' +
+            '<div class="btn-row mt-2"><button class="btn outline" id="next">Lewati</button><button class="btn gold" id="force">Tetap catat hadir</button></div>'
+          : '<div class="btn-row mt-3">' + (t && t.statusHadir === 'Hadir' ? '<button class="btn danger outline" id="undo">Batalkan</button>' : '') +
+            '<button class="btn gold" id="next">Scan Berikutnya</button></div>') +
       '</div></div>';
 
     $('#next').onclick = nextScan;
     const u = $('#undo'); if (u) u.onclick = undo;
+    const fc = $('#force'); if (fc) fc.onclick = () => busy(fc, () => process(t.kode, true));
     $$('#resultBox .stepper button').forEach(b => b.onclick = () => changeJumlah(parseInt(b.dataset.d, 10)));
   }
 

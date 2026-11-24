@@ -357,3 +357,23 @@ table.tbl { width: 100%; border-collapse: collapse; font-size: 14px; }
 #qr-shaded-region { border-color: rgba(0, 0, 0, .35) !important; }
 #qr-shaded-region > div { display: none !important; }
 .qr-card .qc-qr img, .qr-card .qc-qr canvas { max-width: 100%; height: auto !important; }
+
+/* logo */
+.hero-logo {
+  width: 74px; height: 74px; margin: 0 auto 14px; position: relative; z-index: 1;
+  background: #fff; border-radius: var(--r); display: grid; place-items: center;
+  box-shadow: 0 0 0 1px var(--gold), 0 6px 18px rgba(0, 0, 0, .25);
+}
+.hero-logo img { width: 54px; height: auto; display: block; }
+.brand-logo { width: 36px; height: 36px; flex: none; background: #fff; border-radius: var(--r); display: grid; place-items: center; box-shadow: 0 0 0 1px var(--gold); }
+.brand-logo img { width: 27px; height: auto; display: block; }
+
+/* QR terkunci */
+.qr-locked { text-align: center; padding: 8px 4px; }
+.qr-locked .lk { width: 64px; height: 64px; margin: 6px auto 12px; border-radius: 50%; background: var(--gold-soft); color: #8a621c; display: grid; place-items: center; }
+.qr-locked .lk svg { width: 28px; height: 28px; }
+
+/* QR di modal admin */
+.admin-qr { display: flex; gap: 14px; align-items: center; padding: 12px; border: 1px solid var(--line); border-radius: var(--r); background: #faf9f6; }
+.admin-qr .aq { background: #fff; padding: 6px; border: 1px solid var(--line); border-radius: var(--r); flex: none; }
+.admin-qr .aq img, .admin-qr .aq canvas { display: block; width: 112px !important; height: 112px !important; }
