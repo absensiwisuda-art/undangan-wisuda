@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0f2a4a">
+<meta name="robots" content="noindex">
+<title>Admin — Undangan Wisuda</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+
+<header class="topbar">
+  <div class="wrap wide">
+    <div class="brand-mark">W</div>
+    <div class="grow"><div class="title">Admin Undangan</div><div class="sub" id="evName">Wisuda ITB Tuban</div></div>
+    <div class="actions">
+      <button class="btn sm light hidden" id="refresh" title="Muat ulang">↻</button>
+      <button class="btn sm light hidden" id="logout">Keluar</button>
+    </div>
+  </div>
+</header>
+<nav class="navtabs hidden" id="nav"><div class="wrap wide">
+  <button data-t="ringkasan" class="on">Ringkasan</button>
+  <button data-t="tamu">Daftar Tamu</button>
+  <button data-t="bagikan">Link & Bagikan</button>
+  <button data-t="pengaturan">Pengaturan</button>
+</div></nav>
+
+<main class="wrap wide" id="app" style="padding-bottom:60px"></main>
+
+<script src="assets/config.js"></script>
+<script src="assets/app.js"></script>
+<script>
+(function () {
+  const { $, $$, esc, api, store, toast, busy, modal, confirmBox, displayName, displaySub, katBadge, konfBadge, hadirBadge, inviteUrl, siteBase, pct, icon } = App;
+  const app = $('#app');
+  let pin = store.get('admin_pin', '');
+  let D = null;                // { list, stat, settings, sheetUrl }
+  let tab = 'ringkasan';
+  let F = { q: '', kat: '', konf: '', hadir: '' }, limit = 60;
+
+  /* ---------------- LOGIN ---------------- */
+  function renderLogin(err) {
+    $('#nav').classList.add('hidden'); $('#logout').classList.add('hidden'); $('#refresh').classList.add('hidden');
+    app.innerHTML =
+      '<div class="card mt-4" style="max-width:420px;margin-left:auto;margin-right:auto">' +
+        '<div class="section-label">Admin</div><h2>Masuk panel admin</h2>' +
+        '<p class="small muted">Kelola daftar tamu, konfirmasi, kehadiran, dan pengaturan acara.</p>' +
+        '<form id="fL"><div class="field"><label for="pin">PIN admin</label><input class="input pin" id="pin" type="password" inputmode="numeric" autocomplete="off" required></div>' +
+        (err ? '<div class="alert err" style="margin-bottom:12px">' + esc(err) + '</div>' : '') +
+        '<button class="btn block" type="submit">Masuk</button></form></div>';
+    $('#fL').onsubmit = e => {
+      e.preventDefault();
+      busy($('#fL button'), async () => {
+        try { pin = $('#pin').value.trim(); await load(); store.set('admin_pin', pin); showApp(); }
+        catch (err) { pin = ''; renderLogin(err.message); }
+      });
+    };
+  }
+
+  async function load() {
+    D = await api('adminData', { pin });
+    $('#evName').textContent = D.settings.nama_acara || 'Undangan';
+  }
+
+  function showApp() {
+    $('#nav').classList.remove('hidden'); $('#logout').classList.remove('hidden'); $('#refresh').classList.remove('hidden');
+    render();
+  }
+
+  function render() {
+    $$('#nav button').forEach(b => b.classList.toggle('on', b.dataset.t === tab));
+    ({ ringkasan: renderRingkasan, tamu: renderTamu, bagikan: renderBagikan, pengaturan: renderPengaturan })[tab]();
+  }
+
+  /* ---------------- RINGKASAN ---------------- */
+  function renderRingkasan() {
+    const t = D.stat.total;
+    const konf = t.konfHadir + t.diwakilkan;
+    app.innerHTML =
+      '<div class="stats mt-3">' +
+        statCard('Total undangan', t.undangan, t.orang + ' orang diundang') +
+        statCard('Sudah konfirmasi', t.undangan - t.belumKonf, pct(t.undangan - t.belumKonf, t.undangan) + '% dari undangan', pct(t.undangan - t.belumKonf, t.undangan)) +
+        statCard('Konfirmasi hadir', konf, t.orangKonf + ' orang akan hadir') +
+        statCard('Sudah datang', t.datang, t.orangDatang + ' orang di lokasi', pct(t.datang, t.undangan), 'ok') +
+      '</div>' +
+      '<div class="card mt-3"><div class="card-head"><h2>Rekap per kategori</h2><span class="xs muted">Diperbarui otomatis tiap 30 detik</span></div>' +
+      '<div class="table-scroll"><table class="tbl"><thead><tr><th>Kategori</th><th class="num">Undangan</th><th class="num">Orang</th>' +
+      '<th class="num">Hadir</th><th class="num">Diwakilkan</th><th class="num">Tidak</th><th class="num">Belum</th><th class="num">Datang</th><th class="num">Orang datang</th></tr></thead><tbody>' +
+      Object.keys(D.stat.per).map(k => row(katBadge(k), D.stat.per[k], '')).join('') + row('Total', t, 'total') +
+      '</tbody></table></div></div>' +
+      '<div class="card mt-3"><div class="card-head"><h2>Kedatangan terbaru</h2><button class="btn sm outline" id="toTamu">Lihat semua</button></div><div class="list" id="latest"></div></div>';
+    const latest = D.list.filter(x => x.statusHadir === 'Hadir').sort((a, b) => toTs(b.waktuHadir) - toTs(a.waktuHadir)).slice(0, 8);
+    $('#latest').innerHTML = latest.length ? latest.map(itemHtml).join('') : '<p class="small muted center">Belum ada tamu yang datang.</p>';
+    bindItems($('#latest'));
+    $('#toTamu').onclick = () => { tab = 'tamu'; F.hadir = 'Hadir'; render(); };
+  }
+  function statCard(k, v, f, p, cls) {
+    return '<div class="stat"><div class="s-k">' + k + '</div><div class="s-v">' + v + '</div><div class="s-f">' + f + '</div>' +
+      (p !== undefined ? '<div class="bar ' + (cls || '') + '"><i style="width:' + p + '%"></i></div>' : '') + '</div>';
+  }
+  function row(label, s, cls) {
+    return '<tr class="' + cls + '"><td>' + label + '</td><td class="num">' + s.undangan + '</td><td class="num">' + s.orang + '</td><td class="num">' + s.konfHadir +
+      '</td><td class="num">' + s.diwakilkan + '</td><td class="num">' + s.tidakHadir + '</td><td class="num">' + s.belumKonf + '</td><td class="num">' + s.datang + '</td><td class="num">' + s.orangDatang + '</td></tr>';
+  }
+  function toTs(s) { const m = String(s || '').match(/(\d+)\/(\d+)\/(\d+) (\d+):(\d+)/); return m ? new Date(m[3], m[2] - 1, m[1], m[4], m[5]).getTime() : 0; }
+
+  /* ---------------- DAFTAR TAMU ---------------- */
+  function renderTamu() {
+    app.innerHTML =
+      '<div class="row between mt-3 flexwrap"><h2 style="font-size:18px">Daftar tamu</h2><button class="btn sm gold" id="add">+ Tambah tamu</button></div>' +
+      '<div class="filters mt-2">' +
+        '<input class="input search" id="fq" placeholder="Cari nama, jabatan, instansi, NIM, kode…" value="' + esc(F.q) + '">' +
+        sel('fk', 'Semua kategori', ['VVIP', 'VIP', 'Sivitas', 'Wisudawan'], F.kat) +
+        sel('fc', 'Semua konfirmasi', ['Belum konfirmasi', 'Hadir', 'Diwakilkan', 'Tidak hadir'], F.konf) +
+        sel('fh', 'Semua kehadiran', ['Hadir', 'Belum hadir'], F.hadir, { Hadir: 'Sudah datang', 'Belum hadir': 'Belum datang' }) +
+      '</div>' +
+      '<div class="small muted mt-2" id="cnt"></div>' +
+      '<div class="list mt-2" id="tl"></div>' +
+      '<div class="center mt-3"><button class="btn outline hidden" id="more">Tampilkan lebih banyak</button></div>';
+    let t;
+    $('#fq').oninput = e => { clearTimeout(t); t = setTimeout(() => { F.q = e.target.value; limit = 60; drawList(); }, 200); };
+    $('#fk').onchange = e => { F.kat = e.target.value; limit = 60; drawList(); };
+    $('#fc').onchange = e => { F.konf = e.target.value; limit = 60; drawList(); };
+    $('#fh').onchange = e => { F.hadir = e.target.value; limit = 60; drawList(); };
+    $('#more').onclick = () => { limit += 60; drawList(); };
+    $('#add').onclick = () => editModal(null);
+    drawList();
+  }
+  function sel(id, all, opts, val, labels) {
+    return '<select class="input" id="' + id + '"><option value="">' + all + '</option>' +
+      opts.map(o => '<option value="' + o + '"' + (o === val ? ' selected' : '') + '>' + ((labels && labels[o]) || o) + '</option>').join('') + '</select>';
+  }
+  function filtered() {
+    const q = F.q.toLowerCase().trim();
+    return D.list.filter(x =>
+      (!F.kat || x.kategori === F.kat) && (!F.konf || x.statusKonfirmasi === F.konf) && (!F.hadir || x.statusHadir === F.hadir) &&
+      (!q || [x.nama, x.jabatan, x.instansi, x.nim, x.kode, x.kelompok, x.prodi].join(' ').toLowerCase().indexOf(q) >= 0));
+  }
+  function drawList() {
+    const list = filtered();
+    $('#cnt').textContent = list.length + ' tamu · ' + list.reduce((a, x) => a + (x.jumlahUndangan || 0), 0) + ' orang';
+    $('#tl').innerHTML = list.slice(0, limit).map(itemHtml).join('') || '<p class="small muted center">Tidak ada data.</p>';
+    $('#more').classList.toggle('hidden', list.length <= limit);
+    bindItems($('#tl'));
+  }
+  function itemHtml(x) {
+    return '<button class="item" data-k="' + esc(x.kode) + '"><div class="avatar">' + esc(App.initials(displayName(x))) + '</div><div class="grow">' +
+      '<div class="i-name">' + esc(displayName(x)) + '</div><div class="i-sub">' + esc(displaySub(x)) + '</div>' +
+      '<div class="row flexwrap mt-1" style="gap:6px">' + katBadge(x.kategori) + konfBadge(x.statusKonfirmasi) + hadirBadge(x.statusHadir, x.jamHadir) +
+      (x.jenis === 'Cetak' ? '<span class="badge muted">Cetak</span>' : '') + '</div></div><span class="chev">' + icon.chev + '</span></button>';
+  }
+  function bindItems(el) { $$('[data-k]', el).forEach(b => b.onclick = () => editModal(D.list.find(x => x.kode === b.dataset.k))); }
+
+  /* ---------------- EDIT MODAL ---------------- */
+  function editModal(x) {
+    const baru = !x;
+    x = x || { kategori: 'VIP', jenis: 'Cetak', jumlahUndangan: 1, statusKonfirmasi: 'Belum konfirmasi', statusHadir: 'Belum hadir' };
+    const inp = (id, label, val, type) => '<div class="field"><label for="' + id + '">' + label + '</label><input class="input" id="' + id + '" type="' + (type || 'text') + '" value="' + esc(val == null ? '' : val) + '"></div>';
+    const opt = (id, label, opts, val) => '<div class="field"><label for="' + id + '">' + label + '</label><select class="input" id="' + id + '">' + opts.map(o => '<option' + (o === val ? ' selected' : '') + '>' + o + '</option>').join('') + '</select></div>';
+    const m = modal(
+      '<div class="m-head"><h3>' + (baru ? 'Tambah tamu' : 'Detail tamu') + '</h3><button class="x-btn" data-close>×</button></div>' +
+      (baru ? '' :
+        '<div class="row flexwrap" style="gap:6px">' + katBadge(x.kategori) + konfBadge(x.statusKonfirmasi) + hadirBadge(x.statusHadir, x.jamHadir) + '</div>' +
+        '<div class="row mt-2 small muted flexwrap" style="gap:4px 14px"><span>Kode <b style="font-family:monospace;color:var(--navy)">' + esc(x.kode) + '</b></span>' +
+        (x.waktuKonfirmasi ? '<span>Konfirmasi: ' + esc(x.waktuKonfirmasi) + ' (' + esc(x.konfirmasiVia) + ')</span>' : '') +
+        (x.waktuHadir ? '<span>Datang: ' + esc(x.waktuHadir) + (x.petugas ? ' · ' + esc(x.petugas) : '') + '</span>' : '') + '</div>' +
+        '<div class="btn-row mt-2"><a class="btn sm outline" target="_blank" rel="noopener" href="' + esc(inviteUrl(x.kode)) + '">Lihat undangan</a><button class="btn sm outline" id="cp">Salin link</button></div>' +
+        '<hr class="divider">') +
+      '<div class="section-label">Data tamu</div>' +
+      '<div class="grid-2">' + opt('e_kat', 'Kategori', ['VVIP', 'VIP', 'Sivitas', 'Wisudawan'], x.kategori) + opt('e_jen', 'Jenis undangan', ['Cetak', 'Digital'], x.jenis) + '</div>' +
+      inp('e_nama', 'Nama', x.nama) + inp('e_jab', 'Jabatan', x.jabatan) + inp('e_ins', 'Instansi', x.instansi) +
+      '<div class="grid-2">' + inp('e_kel', 'Kelompok', x.kelompok) + inp('e_jml', 'Jumlah orang diundang', x.jumlahUndangan, 'number') + '</div>' +
+      '<div id="wisFields" class="' + (x.kategori === 'Wisudawan' ? '' : 'hidden') + '"><div class="grid-2">' + inp('e_nim', 'NIM', x.nim) + inp('e_prodi', 'Program studi', x.prodi) + '</div>' +
+      '<div class="grid-2">' + inp('e_bapak', 'Nama bapak', x.namaBapak) + inp('e_ibu', 'Nama ibu (verifikasi)', x.namaIbu) + '</div></div>' +
+      '<hr class="divider"><div class="section-label">Konfirmasi & kehadiran</div>' +
+      '<div class="grid-2">' + opt('e_konf', 'Status konfirmasi', ['Belum konfirmasi', 'Hadir', 'Diwakilkan', 'Tidak hadir'], x.statusKonfirmasi) + inp('e_jk', 'Jumlah konfirmasi', x.jumlahKonfirmasi, 'number') + '</div>' +
+      inp('e_wakil', 'Nama wakil (jika diwakilkan)', x.namaWakil) +
+      '<div class="grid-2">' + opt('e_hadir', 'Status kedatangan', ['Belum hadir', 'Hadir'], x.statusHadir) + inp('e_jd', 'Jumlah datang', x.jumlahDatang, 'number') + '</div>' +
+      '<div class="field"><label for="e_cat">Catatan</label><textarea class="input" id="e_cat">' + esc(x.catatan || '') + '</textarea></div>' +
+      '<div id="eErr"></div>' +
+      '<div class="btn-row mt-2">' + (baru ? '' : '<button class="btn danger outline" id="del">Hapus</button>') + '<button class="btn" id="save">Simpan</button></div>');
+    const el = m.el;
+    $('#e_kat', el).onchange = e => $('#wisFields', el).classList.toggle('hidden', e.target.value !== 'Wisudawan');
+    const cp = $('#cp', el); if (cp) cp.onclick = () => copy(inviteUrl(x.kode));
+    $('#save', el).onclick = () => busy($('#save', el), async () => {
+      const fields = {
+        kategori: $('#e_kat', el).value, jenis: $('#e_jen', el).value, nama: $('#e_nama', el).value, jabatan: $('#e_jab', el).value,
+        instansi: $('#e_ins', el).value, kelompok: $('#e_kel', el).value, jumlahUndangan: $('#e_jml', el).value,
+        nim: $('#e_nim', el).value, prodi: $('#e_prodi', el).value, namaBapak: $('#e_bapak', el).value, namaIbu: $('#e_ibu', el).value,
+        statusKonfirmasi: $('#e_konf', el).value, jumlahKonfirmasi: $('#e_jk', el).value, namaWakil: $('#e_wakil', el).value,
+        statusHadir: $('#e_hadir', el).value, jumlahDatang: $('#e_jd', el).value, catatan: $('#e_cat', el).value
+      };
+      try {
+        const r = await api(baru ? 'adminTambah' : 'adminSimpan', { pin, kode: x.kode, fields });
+        D.stat = r.stat;
+        if (baru) D.list.push(r.tamu); else D.list[D.list.findIndex(y => y.kode === x.kode)] = r.tamu;
+        m.close(); toast(baru ? 'Tamu ditambahkan' : 'Perubahan disimpan', 'ok'); render();
+      } catch (err) { $('#eErr', el).innerHTML = '<div class="alert err" style="margin-bottom:12px">' + esc(err.message) + '</div>'; }
+    });
+    const del = $('#del', el);
+    if (del) del.onclick = async () => {
+      if (!await confirmBox('Hapus tamu?', displayName(x) + ' akan dihapus permanen dari daftar. QR undangannya tidak berlaku lagi.', 'Hapus', true)) return;
+      try { const r = await api('adminHapus', { pin, kode: x.kode }); D.stat = r.stat; D.list = D.list.filter(y => y.kode !== x.kode); m.close(); toast('Tamu dihapus'); render(); }
+      catch (err) { toast(err.message, 'err'); }
+    };
+  }
+
+  /* ---------------- BAGIKAN ---------------- */
+  function renderBagikan() {
+    const base = siteBase();
+    const S = D.settings;
+    const pesan = 'Assalamu\'alaikum warahmatullahi wabarakatuh.\n\nDengan hormat, kami mengundang Bapak/Ibu/Saudara/i untuk menghadiri ' + (S.nama_acara || 'acara wisuda') +
+      (S.tanggal ? ' pada ' + S.tanggal : '') + (S.waktu ? ', pukul ' + S.waktu : '') + (S.tempat ? ', bertempat di ' + S.tempat : '') + '.\n\n' +
+      'Silakan buka undangan, konfirmasi kehadiran, dan simpan QR absensi melalui link berikut:\n' + base + '\n\n' +
+      '• Wisudawan: masukkan NIM dan nama ibu kandung\n• Sivitas: cari dan pilih nama Anda\n\n' +
+      (S.tenggat_konfirmasi ? 'Mohon konfirmasi paling lambat ' + S.tenggat_konfirmasi + '.\n' : '') +
+      'QR absensi ditunjukkan kepada panitia saat registrasi di hari H.\n\nTerima kasih.\nPanitia Wisuda';
+    app.innerHTML =
+      '<div class="card mt-3"><div class="section-label">Untuk grup WhatsApp</div><h2>Link undangan umum</h2>' +
+        '<p class="small muted">Bagikan ke grup wisudawan dan grup sivitas. Wisudawan membuka dengan NIM + nama ibu; sivitas memilih nama.</p>' +
+        linkBox(base) +
+        '<div class="field mt-3"><label>Contoh pesan grup</label><textarea class="input" id="msg" style="min-height:220px">' + esc(pesan) + '</textarea></div>' +
+        '<div class="btn-row"><button class="btn outline" id="cpMsg">Salin pesan</button><a class="btn" id="waMsg" target="_blank" rel="noopener">Kirim via WhatsApp</a></div></div>' +
+      '<div class="card"><div class="section-label">Panitia</div><h2>Halaman scan hari H</h2><p class="small muted">Buka di HP panitia registrasi. Masuk dengan PIN panitia.</p>' + linkBox(base + 'scan.html') + '</div>' +
+      '<div class="card"><div class="section-label">Undangan cetak</div><h2>Cetak QR VVIP & VIP</h2><p class="small muted">Halaman berisi kartu QR per tamu, siap print atau simpan PDF.</p>' +
+        '<a class="btn gold" href="cetak.html" target="_blank" rel="noopener">Buka halaman cetak</a></div>' +
+      '<div class="card"><div class="section-label">Database</div><h2>Google Sheets</h2><p class="small muted">Semua data tersimpan di sini dan bisa diunduh sebagai Excel (File → Download).</p>' +
+        '<a class="btn outline" href="' + esc(D.sheetUrl) + '" target="_blank" rel="noopener">Buka spreadsheet</a></div>';
+    $$('[data-copy]').forEach(b => b.onclick = () => copy(b.dataset.copy));
+    $('#cpMsg').onclick = () => copy($('#msg').value);
+    const upd = () => { $('#waMsg').href = 'https://wa.me/?text=' + encodeURIComponent($('#msg').value); };
+    $('#msg').oninput = upd; upd();
+  }
+  function linkBox(u) {
+    return '<div class="row mt-2"><input class="input grow" readonly value="' + esc(u) + '" onclick="this.select()"><button class="btn outline" data-copy="' + esc(u) + '">Salin</button></div>';
+  }
+  async function copy(t) { try { await navigator.clipboard.writeText(t); toast('Disalin'); } catch (e) { prompt('Salin:', t); } }
+
+  /* ---------------- PENGATURAN ---------------- */
+  function renderPengaturan() {
+    const S = D.settings;
+    const f = (k, label, hint, type) => '<div class="field"><label for="s_' + k + '">' + label + '</label><input class="input" id="s_' + k + '" type="' + (type || 'text') + '" value="' + esc(S[k] || '') + '">' + (hint ? '<div class="hint">' + hint + '</div>' : '') + '</div>';
+    app.innerHTML =
+      '<div class="card mt-3" style="max-width:720px"><div class="section-label">Acara</div><h2>Informasi undangan</h2><p class="small muted">Tampil di semua undangan digital.</p>' +
+        f('nama_acara', 'Nama acara') + f('subjudul', 'Subjudul', 'Teks kecil di bawah judul (opsional)') +
+        '<div class="grid-2">' + f('tanggal', 'Hari, tanggal', 'Contoh: Sabtu, 19 Desember 2026') + f('waktu', 'Waktu', 'Contoh: 07.30 WIB s.d. selesai') + '</div>' +
+        f('tempat', 'Tempat') + f('alamat', 'Alamat', 'Opsional') + f('link_maps', 'Link Google Maps', 'Opsional') +
+        '<div class="grid-2">' + f('tenggat_konfirmasi', 'Batas konfirmasi', 'Kosongkan bila tidak ada batas', 'date') + f('kontak_panitia', 'Kontak panitia', 'Contoh: Reni (Humas) 08xxxx') + '</div>' +
+        '<hr class="divider"><div class="section-label">Keamanan</div>' +
+        '<div class="grid-2">' + f('pin_panitia', 'PIN panitia (scan)', 'Minimal 4 karakter') + f('pin_admin', 'PIN admin', 'Minimal 4 karakter. Jika diubah, Anda perlu masuk ulang.') + '</div>' +
+        '<div id="sErr"></div><button class="btn" id="saveS">Simpan pengaturan</button></div>';
+    $('#saveS').onclick = () => busy($('#saveS'), async () => {
+      const keys = ['nama_acara', 'subjudul', 'tanggal', 'waktu', 'tempat', 'alamat', 'link_maps', 'tenggat_konfirmasi', 'kontak_panitia', 'pin_panitia', 'pin_admin'];
+      const data = {}; keys.forEach(k => data[k] = $('#s_' + k).value);
+      try {
+        const r = await api('adminSetting', { pin, settings: data });
+        D.settings = r.settings; $('#evName').textContent = D.settings.nama_acara || '';
+        if (data.pin_admin && data.pin_admin !== pin) { pin = data.pin_admin; store.set('admin_pin', pin); }
+        $('#sErr').innerHTML = ''; toast('Pengaturan disimpan', 'ok');
+      } catch (err) { $('#sErr').innerHTML = '<div class="alert err" style="margin-bottom:12px">' + esc(err.message) + '</div>'; }
+    });
+  }
+
+  /* ---------------- EVENTS ---------------- */
+  $$('#nav button').forEach(b => b.onclick = () => { tab = b.dataset.t; if (tab !== 'tamu') { F.hadir = F.hadir; } render(); window.scrollTo(0, 0); });
+  $('#refresh').onclick = () => busy($('#refresh'), async () => { try { await load(); render(); toast('Data diperbarui'); } catch (e) { toast(e.message, 'err'); } });
+  $('#logout').onclick = () => { store.del('admin_pin'); pin = ''; D = null; renderLogin(); };
+  setInterval(async () => {
+    if (!D || tab !== 'ringkasan' || document.visibilityState !== 'visible' || $('.modal-bg')) return;
+    try { await load(); if (tab === 'ringkasan') render(); } catch (e) { }
+  }, 30000);
+
+  (async () => {
+    if (!pin) return renderLogin();
+    app.innerHTML = '<div class="loading-screen"><span class="spinner"></span></div>';
+    try { await load(); showApp(); } catch (err) { store.del('admin_pin'); pin = ''; renderLogin(err.message); }
+  })();
+})();
+</script>
+</body>
+</html>
