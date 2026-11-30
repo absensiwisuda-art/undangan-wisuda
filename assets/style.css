@@ -498,3 +498,18 @@ body.perdana .section-label { color: #a87a1c; }
 .qr-card .qc-name { margin-top: 6px; }
 .qr-card .qc-seat { margin: 6px auto 0; display: inline-block; padding: 3px 12px; border-radius: var(--r); background: #0d2a7a; color: #f6d77c; font-family: var(--cinzel); font-weight: 700; font-size: 15px; letter-spacing: .5px; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 .qr-card .qc-seat small { font-family: var(--sans); font-size: 10px; color: #d6def3; font-weight: 600; margin-left: 4px; }
+
+/* siluet patung pemanah (request Rektor) */
+.hero-perdana .hp-archer {
+  position: absolute; z-index: -1; pointer-events: none;
+  left: 50%; bottom: 0; height: 92%; width: auto; transform: translateX(-38%);
+  opacity: .34; mix-blend-mode: screen;
+}
+.qr-card { overflow: hidden; }
+.qr-card::before {
+  content: ''; position: absolute; right: -14%; bottom: -2%; width: 70%; height: 92%; pointer-events: none;
+  background: url('pemanah-navy.webp') right bottom / contain no-repeat; opacity: .12;
+  -webkit-print-color-adjust: exact; print-color-adjust: exact;
+}
+.qr-card > * { position: relative; }
+.qr-card .qc-cat { position: absolute; }

@@ -154,7 +154,7 @@
     const im = qrEl.querySelector('img');
     const src = cv ? cv.toDataURL('image/png') : (im && im.src);
     if (!src) return;
-    const [qr, logo, title] = await Promise.all([loadImg(src), loadImg(LOGO), loadImg(TITLE)]);
+    const [qr, logo, title, archer] = await Promise.all([loadImg(src), loadImg(LOGO), loadImg(TITLE), loadImg(ARCHER)]);
     const W = 720, H = 1180, c = document.createElement('canvas'); c.width = W; c.height = H;
     const g = c.getContext('2d');
     // latar biru bercahaya
@@ -169,6 +169,7 @@
       g.beginPath(); g.moveTo(W - x, 0); g.lineTo(W - x - 90, H); g.stroke();
     });
     g.restore();
+    if (archer) { g.save(); g.globalAlpha = .3; const ah = 380, aw = ah * archer.width / archer.height; g.drawImage(archer, W / 2 - aw * .38, 400 - ah, aw, ah); g.restore(); }
     g.strokeStyle = 'rgba(217,169,58,.8)'; g.lineWidth = 2; g.strokeRect(18, 18, W - 36, H - 36);
     g.textAlign = 'center';
     if (logo) g.drawImage(logo, W / 2 - 42, 44, 84, 84);
@@ -205,8 +206,10 @@
 
   const LOGO = 'assets/logo-itb-tuban.webp';
   const TITLE = 'assets/wisuda-perdana.webp';
+  const ARCHER = 'assets/pemanah.webp';
   function heroHtml(S) {
     return '<div class="hero-perdana"><div class="sparkle"></div><div class="floor"></div>' +
+      '<img class="hp-archer" src="' + ARCHER + '" alt="" aria-hidden="true">' +
       '<img class="hp-logo" src="' + LOGO + '" alt="Logo ITB Tuban">' +
       '<div class="hp-pre">Rapat Terbuka Senat &amp;</div>' +
       '<img class="hp-title" src="' + TITLE + '" alt="Wisuda Perdana">' +
