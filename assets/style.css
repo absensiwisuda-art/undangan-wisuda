@@ -595,3 +595,48 @@ body.perdana .item:hover { border-color: var(--gold-2); }
 @keyframes cvPulse { 0%, 100% { box-shadow: 0 8px 24px rgba(217, 169, 58, .35), 0 0 0 0 rgba(246, 215, 124, .45); } 50% { box-shadow: 0 8px 24px rgba(217, 169, 58, .35), 0 0 0 10px rgba(246, 215, 124, 0); } }
 .cv-date { margin-top: 16px; font-weight: 700; font-size: 13.5px; color: #fff; }
 body.cover-on { overflow: hidden; }
+
+/* ===== halaman panitia/admin/cetak: sentuhan tema perdana, isi tetap terang ===== */
+body.staff:not(.scan-body) { background: linear-gradient(180deg, #f4f1e8 0, #f7f6f2 220px, #f7f6f2 100%); }
+body.staff.scan-body { background: linear-gradient(180deg, #071640 0, #050f2c 60%, #040b22 100%); background-attachment: fixed; }
+body.staff .topbar {
+  background: linear-gradient(180deg, #0d2a7a 0%, #0b2266 55%, #071640 100%);
+  border-bottom: 0;
+  box-shadow: 0 2px 0 var(--gold-2), 0 6px 18px rgba(5, 15, 44, .22);
+}
+body.staff .topbar .title { font-family: var(--cinzel); color: var(--gold-1); letter-spacing: .6px; font-size: 15.5px; }
+body.staff .topbar .sub { color: #c9d5f2; opacity: 1; }
+body.staff .topbar .brand-logo2 { filter: drop-shadow(0 2px 6px rgba(0, 0, 0, .35)); }
+body.staff .topbar .btn.light { background: rgba(255, 255, 255, .08); border-color: rgba(246, 215, 124, .5); color: #f6e6b8; }
+body.staff .topbar .btn.light:hover { background: rgba(255, 255, 255, .16); }
+body.staff .navtabs { top: 62px; }
+body.staff .navtabs button.on { color: var(--royal); border-bottom: 3px solid var(--gold-2); }
+body.staff .section-label { color: #a87a1c; }
+body.staff .btn.gold,
+body.staff .staff-login .btn:not(.outline):not(.ghost):not(.light):not(.danger) {
+  background: linear-gradient(180deg, #f3d27a 0%, #d9a93a 55%, #b8862a 100%);
+  border-color: #a87a1c; color: #0b1d4d; font-weight: 700;
+  box-shadow: 0 4px 14px rgba(184, 134, 42, .25), inset 0 1px 0 rgba(255, 255, 255, .45);
+}
+body.staff .btn.gold:hover,
+body.staff .staff-login .btn:not(.outline):not(.ghost):not(.light):not(.danger):hover { filter: brightness(1.05); }
+body.staff .btn.gold .spinner,
+body.staff .staff-login .btn .spinner { border-color: rgba(11, 29, 77, .25); border-top-color: #0b1d4d; }
+
+/* kartu login bergaya sampul */
+.staff-login { max-width: 420px; margin-left: auto; margin-right: auto; padding: 0; overflow: hidden; border-color: rgba(217, 169, 58, .5); }
+.staff-hero {
+  text-align: center; padding: 26px 20px 20px; color: #fff;
+  background:
+    radial-gradient(90% 70% at 50% -10%, rgba(40, 90, 220, .55), transparent 65%),
+    linear-gradient(180deg, #0b2266 0%, #071640 70%, #050f2c 100%);
+  border-bottom: 2px solid var(--gold-2);
+}
+.staff-hero .sh-logo { width: 52px; height: 52px; display: block; margin: 0 auto 8px; filter: drop-shadow(0 4px 10px rgba(0, 0, 0, .35)); }
+.staff-hero .sh-title { width: 78%; max-width: 280px; height: auto; display: block; margin: 0 auto 6px; filter: drop-shadow(0 4px 10px rgba(0, 0, 0, .4)); }
+.staff-hero .sh-inst { font-size: 11px; letter-spacing: 1.6px; text-transform: uppercase; color: #c9d5f2; }
+.staff-hero .ornament { margin-top: 10px; }
+.staff-hero .sh-role { font-family: var(--cinzel); color: var(--gold-1); font-size: 14px; letter-spacing: 1.5px; margin-top: 8px; text-transform: uppercase; }
+.staff-login .sl-body { padding: 20px; }
+.staff-login .sl-body h2 { margin-top: 0; }
+@media print { body.staff { background: #fff; } }

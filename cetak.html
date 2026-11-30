@@ -10,7 +10,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="assets/style.css">
 </head>
-<body>
+<body class="staff">
 <header class="topbar no-print">
   <div class="wrap wide"><img class="brand-logo2" src="assets/logo-itb-tuban.webp" alt="ITB Tuban">
     <div class="grow"><div class="title">Cetak QR Undangan</div><div class="sub">Untuk undangan cetak (hardfile)</div></div></div>
@@ -23,15 +23,15 @@
 <script src="assets/app.js"></script>
 <script>
 (function () {
-  const { $, $$, esc, api, store, busy, displayName, inviteUrl, katBadge, makeQR } = App;
+  const { staffHero, $, $$, esc, api, store, busy, displayName, inviteUrl, katBadge, makeQR } = App;
   const app = $('#app');
   let pin = store.get('admin_pin', ''), list = [], S = {};
   let opt = { kat: 'Cetak', size: 'md' };
 
   function renderLogin(err) {
-    app.innerHTML = '<div class="card mt-4" style="max-width:420px;margin:24px auto"><h2>PIN admin</h2>' +
+    app.innerHTML = '<div class="card staff-login mt-4">' + staffHero('Cetak QR Undangan') + '<div class="sl-body"><h2>PIN admin</h2>' +
       '<form id="f" class="mt-2"><div class="field"><input class="input pin" id="pin" type="password" inputmode="numeric" required></div>' +
-      (err ? '<div class="alert err" style="margin-bottom:12px">' + esc(err) + '</div>' : '') + '<button class="btn block">Masuk</button></form></div>';
+      (err ? '<div class="alert err" style="margin-bottom:12px">' + esc(err) + '</div>' : '') + '<button class="btn block">Masuk</button></form></div></div>';
     $('#f').onsubmit = e => { e.preventDefault(); busy($('#f button'), async () => { pin = $('#pin').value.trim(); try { await load(); store.set('admin_pin', pin); render(); } catch (er) { renderLogin(er.message); } }); };
   }
   async function load() { const r = await api('adminData', { pin }); list = r.list; S = r.settings; }

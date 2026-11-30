@@ -11,7 +11,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Cormorant+Garamond:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="assets/style.css">
 </head>
-<body class="scan-body">
+<body class="scan-body staff">
 
 <header class="topbar">
   <div class="wrap">
@@ -28,7 +28,7 @@
 <script src="assets/app.js"></script>
 <script>
 (function () {
-  const { $, $$, esc, api, store, toast, busy, displayName, displaySub, katBadge, konfBadge, icon } = App;
+  const { staffHero, $, $$, esc, api, store, toast, busy, displayName, displaySub, katBadge, konfBadge, icon } = App;
   const app = $('#app');
   let sess = store.get('scan_sess', null);   // {pin, petugas}
   let scanner = null, scanning = false, lastCode = '', lastTime = 0, current = null, stat = null;
@@ -37,8 +37,7 @@
   function renderLogin(err) {
     $('#logout').classList.add('hidden');
     app.innerHTML =
-      '<div class="card mt-3">' +
-        '<div class="section-label">Masuk Panitia</div>' +
+      '<div class="card staff-login mt-3">' + staffHero('Registrasi Tamu · Panitia') + '<div class="sl-body">' +
         '<h2>Halaman scan kehadiran</h2>' +
         '<p class="small muted">Masukkan nama Anda dan PIN panitia.</p>' +
         '<form id="fL">' +
@@ -47,7 +46,7 @@
           (err ? '<div class="alert err" style="margin-bottom:12px">' + esc(err) + '</div>' : '') +
           '<button class="btn block" type="submit">Masuk</button>' +
         '</form>' +
-      '</div>';
+      '</div></div>';
     $('#fL').onsubmit = e => {
       e.preventDefault();
       busy($('#fL button'), async () => {

@@ -217,6 +217,14 @@
       (S && S.tanggal ? '<div class="hp-date">' + esc(S.tanggal) + '</div>' : '') +
       '<div class="hp-tag">The Change Maker Assembly Here</div></div>';
   }
+  // kepala kartu login panitia/admin, bergaya sampul undangan
+  function staffHero(role) {
+    return '<div class="staff-hero"><img class="sh-logo" src="' + LOGO + '" alt="Logo ITB Tuban">' +
+      '<img class="sh-title" src="' + TITLE + '" alt="Wisuda Perdana">' +
+      '<div class="sh-inst">Institut Teknologi dan Bisnis Tuban</div>' +
+      '<div class="ornament"><span></span><i></i><span></span></div>' +
+      '<div class="sh-role">' + esc(role) + '</div></div>';
+  }
 
 
   const icon = {
@@ -231,5 +239,5 @@
     user: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg>'
   };
 
-  window.App = { $, $$, esc, api, store, toast, modal, confirmBox, busy, siteBase, inviteUrl, displayName, displaySub, initials, katBadge, konfBadge, hadirBadge, makeQR, pct, icon, fmtTanggal, downloadQr, LOGO, TITLE, seatInfo, seatBoxHtml, heroHtml };
+  window.App = { $, $$, esc, api, store, toast, modal, confirmBox, busy, siteBase, inviteUrl, displayName, displaySub, initials, katBadge, konfBadge, hadirBadge, makeQR, pct, icon, fmtTanggal, downloadQr, LOGO, TITLE, seatInfo, seatBoxHtml, heroHtml, staffHero };
 })();

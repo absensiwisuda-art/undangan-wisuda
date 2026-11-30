@@ -11,7 +11,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Cormorant+Garamond:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="assets/style.css">
 </head>
-<body>
+<body class="staff">
 
 <header class="topbar">
   <div class="wrap wide">
@@ -37,7 +37,7 @@
 <script src="assets/app.js"></script>
 <script>
 (function () {
-  const { $, $$, esc, api, store, toast, busy, modal, confirmBox, displayName, displaySub, katBadge, konfBadge, hadirBadge, inviteUrl, siteBase, pct, icon } = App;
+  const { staffHero, $, $$, esc, api, store, toast, busy, modal, confirmBox, displayName, displaySub, katBadge, konfBadge, hadirBadge, inviteUrl, siteBase, pct, icon } = App;
   const app = $('#app');
   let pin = store.get('admin_pin', '');
   let D = null;                // { list, stat, settings, sheetUrl }
@@ -48,12 +48,12 @@
   function renderLogin(err) {
     $('#nav').classList.add('hidden'); $('#logout').classList.add('hidden'); $('#refresh').classList.add('hidden');
     app.innerHTML =
-      '<div class="card mt-4" style="max-width:420px;margin-left:auto;margin-right:auto">' +
-        '<div class="section-label">Admin</div><h2>Masuk panel admin</h2>' +
+      '<div class="card staff-login mt-4">' + staffHero('Panel Admin') + '<div class="sl-body">' +
+        '<h2>Masuk panel admin</h2>' +
         '<p class="small muted">Kelola daftar tamu, konfirmasi, kehadiran, dan pengaturan acara.</p>' +
         '<form id="fL"><div class="field"><label for="pin">PIN admin</label><input class="input pin" id="pin" type="password" inputmode="numeric" autocomplete="off" required></div>' +
         (err ? '<div class="alert err" style="margin-bottom:12px">' + esc(err) + '</div>' : '') +
-        '<button class="btn block" type="submit">Masuk</button></form></div>';
+        '<button class="btn block" type="submit">Masuk</button></form></div></div>';
     $('#fL').onsubmit = e => {
       e.preventDefault();
       busy($('#fL button'), async () => {
