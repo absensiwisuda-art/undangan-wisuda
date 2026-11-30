@@ -18,6 +18,7 @@
 <main class="wrap wide" id="app"></main>
 
 <script src="assets/vendor/qrcode.min.js"></script>
+<script src="assets/vendor/jszip.min.js"></script>
 <script src="assets/config.js"></script>
 <script src="assets/app.js"></script>
 <script>
@@ -51,7 +52,8 @@
         '<div class="field"><label>Ukuran kartu</label><select class="input" id="os"><option value="md"' + (opt.size === 'md' ? ' selected' : '') + '>Sedang (2 kolom, QR 4 cm)</option>' +
           '<option value="sm"' + (opt.size === 'sm' ? ' selected' : '') + '>Kecil (3 kolom, QR 3 cm)</option></select></div>' +
       '</div><div class="row between flexwrap"><span class="small muted">' + items.length + ' kartu QR. Gunting di garis putus-putus, lalu tempel di surat undangan.</span>' +
-      '<button class="btn gold" id="pr">Cetak / Simpan PDF</button></div></div>' +
+      '<div class="row flexwrap" style="gap:8px"><button class="btn outline" id="zip">Unduh QR untuk desainer (ZIP)</button><button class="btn gold" id="pr">Cetak / Simpan PDF</button></div></div>' +
+      '<p class="xs muted mt-2" style="margin-bottom:0">File ZIP berisi gambar QR resolusi tinggi (PNG) per tamu, diberi nama sesuai nomor kursi dan nama tamu, plus daftar_qr.csv. Cocok untuk PDD yang menempatkan QR langsung di desain undangan fisik.</p></div>' +
       '<div class="print-grid mt-3 ' + (opt.size === 'sm' ? 'size-sm' : '') + '" id="grid">' + items.map(x =>
         '<div class="qr-card"><div class="qc-cat">' + katBadge(x.kategori) + '</div>' +
         '<div class="qc-head"><img src="assets/logo-itb-tuban.webp" alt=""><span>WISUDA PERDANA ITB TUBAN</span></div>' +
@@ -66,6 +68,36 @@
     $('#ok').onchange = e => { opt.kat = e.target.value; render(); };
     $('#os').onchange = e => { opt.size = e.target.value; render(); };
     $('#pr').onclick = () => window.print();
+    $('#zip').onclick = () => busy($('#zip'), () => unduhZip(items));
+  }
+
+  function slug(t) { return String(t || '').normalize('NFKD').replace(/[^A-Za-z0-9]+/g, '_').replace(/^_+|_+$/g, '').slice(0, 60); }
+  async function unduhZip(items) {
+    if (!window.JSZip) return App.toast('Library ZIP gagal dimuat', 'err');
+    const zip = new JSZip();
+    const tmp = document.createElement('div'); tmp.style.cssText = 'position:fixed;left:-9999px;top:0';
+    document.body.appendChild(tmp);
+    const rows = [['Nomor Kursi', 'Kursi Pendamping', 'Kategori', 'Nama', 'Jabatan', 'Instansi', 'Kode', 'Link', 'File']];
+    const usedNames = {};
+    for (const x of items) {
+      tmp.innerHTML = '';
+      new QRCode(tmp, { text: inviteUrl(x.kode), width: 1000, height: 1000, colorDark: '#000000', colorLight: '#ffffff', correctLevel: QRCode.CorrectLevel.M });
+      const cv = tmp.querySelector('canvas');
+      const m = 80, out = document.createElement('canvas'); out.width = out.height = 1000 + m * 2;
+      const g = out.getContext('2d'); g.fillStyle = '#ffffff'; g.fillRect(0, 0, out.width, out.height); g.drawImage(cv, m, m);
+      let name = (x.kursi || x.kode) + '_' + slug(displayName(x)) + '.png';
+      if (usedNames[name]) name = x.kode + '_' + name; usedNames[name] = 1;
+      const blob = await new Promise(r => out.toBlob(r, 'image/png'));
+      zip.file(name, blob);
+      rows.push([x.kursi, x.kursiPendamping, x.kategori, x.nama, x.jabatan, x.instansi, x.kode, inviteUrl(x.kode), name]);
+    }
+    tmp.remove();
+    const csv = '\uFEFF' + rows.map(r => r.map(v => '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"').join(';')).join('\r\n');
+    zip.file('daftar_qr.csv', csv);
+    const b = await zip.generateAsync({ type: 'blob' });
+    const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = 'QR_Undangan_Wisuda_' + slug(opt.kat) + '.zip';
+    document.body.appendChild(a); a.click(); a.remove();
+    App.toast(items.length + ' QR diunduh dalam ZIP', 'ok');
   }
 
   (async () => {

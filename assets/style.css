@@ -533,3 +533,65 @@ body.perdana .choice.on .dot { border-color: var(--gold-2); }
 body.perdana .choice.on .dot::after { background: var(--gold-2); }
 body.perdana .input:focus { border-color: var(--gold-2); box-shadow: 0 0 0 3px rgba(217, 169, 58, .18); }
 body.perdana .item:hover { border-color: var(--gold-2); }
+
+/* =========================================================
+   HALAMAN SAMPUL (pembuka undangan)
+   ========================================================= */
+.cover {
+  position: fixed; inset: 0; z-index: 100; overflow-y: auto; overflow-x: hidden;
+  display: flex; align-items: center; justify-content: center; padding: 28px 18px;
+  background:
+    radial-gradient(80% 50% at 50% 30%, rgba(45, 100, 235, .55), transparent 70%),
+    linear-gradient(180deg, #0d2a7a 0%, #0a1f5c 45%, #050f2c 100%);
+  color: #fff; isolation: isolate;
+  transition: transform .9s cubic-bezier(.7, 0, .3, 1), opacity .9s ease;
+}
+.cover.open { transform: translateY(-104%); opacity: .6; pointer-events: none; }
+.cover::before, .cover::after {
+  content: ''; position: fixed; top: -10%; bottom: -10%; width: 42%; z-index: -1; pointer-events: none;
+  background:
+    linear-gradient(100deg, transparent 0 18%, rgba(130, 175, 255, .32) 19%, transparent 21%),
+    linear-gradient(100deg, transparent 0 34%, rgba(246, 215, 124, .5) 35%, transparent 36.2%),
+    linear-gradient(100deg, transparent 0 55%, rgba(130, 175, 255, .2) 56%, transparent 59%),
+    linear-gradient(100deg, transparent 0 72%, rgba(246, 215, 124, .28) 72.6%, transparent 74%);
+}
+.cover::before { left: -4%; transform: skewX(-12deg); }
+.cover::after { right: -4%; transform: scaleX(-1) skewX(-12deg); }
+.cover .cv-archer { position: fixed; z-index: -1; left: 50%; bottom: 0; height: 78vh; transform: translateX(-36%); opacity: .22; mix-blend-mode: screen; pointer-events: none; }
+.cover .cv-glow { position: fixed; left: 0; right: 0; bottom: 0; height: 120px; z-index: -1; pointer-events: none;
+  background: radial-gradient(55% 100% at 50% 100%, rgba(246, 205, 110, .45), transparent 70%); }
+.cv-inner { width: 100%; max-width: 420px; text-align: center; animation: cvIn 1s ease both; }
+@keyframes cvIn { from { opacity: 0; transform: translateY(14px); } }
+.cv-logo { width: 64px; height: 64px; display: block; margin: 0 auto 12px; filter: drop-shadow(0 4px 12px rgba(0, 0, 0, .4)); }
+.cv-title { width: 92%; max-width: 360px; display: block; margin: 6px auto 12px; filter: drop-shadow(0 6px 16px rgba(0, 0, 0, .5)); }
+.cv-rule { display: flex; align-items: center; gap: 10px; justify-content: center; margin: 4px auto 10px; }
+.cv-rule span { height: 1px; width: 90px; background: linear-gradient(90deg, transparent, var(--gold-1)); }
+.cv-rule span:last-child { background: linear-gradient(90deg, var(--gold-1), transparent); }
+.cv-rule i { width: 8px; height: 8px; transform: rotate(45deg); background: var(--gold-1); display: block; }
+.cv-inst { font-family: var(--cinzel); font-weight: 700; font-size: 19px; line-height: 1.25; letter-spacing: .5px; color: #fff; }
+.cv-prog { font-family: var(--cinzel); font-size: 11.5px; letter-spacing: 1px; color: #d6def3; margin-top: 6px; }
+.cv-to {
+  position: relative; margin: 22px auto 0; padding: 18px 18px 16px; max-width: 360px;
+  background: linear-gradient(180deg, #fffaf0, #f7ecd3); color: #1b2430;
+  border-radius: var(--r); border: 2px solid var(--gold-2);
+  box-shadow: 0 0 0 4px rgba(11, 34, 102, .9), 0 0 0 6px var(--gold-1), 0 14px 30px rgba(0, 0, 0, .35);
+}
+.cv-to .k { font-size: 12.5px; color: #6b5a33; }
+.cv-to .n { font-family: var(--cinzel); font-weight: 700; font-size: 19px; color: #0b1d4d; margin-top: 6px; line-height: 1.25; }
+.cv-to .j { font-size: 11.5px; letter-spacing: .4px; text-transform: uppercase; color: #4a4434; margin-top: 4px; line-height: 1.4; }
+.cv-to .t { font-size: 12.5px; font-weight: 700; margin-top: 10px; color: #3d3626; }
+.cv-to .skel { height: 18px; width: 70%; margin: 8px auto 0; background: linear-gradient(90deg, #efe3c4 25%, #f8efdb 50%, #efe3c4 75%); background-size: 200% 100%; animation: sk 1.2s infinite; }
+.cv-note { font-size: 11px; color: #c7d3f2; margin-top: 12px; font-style: italic; }
+.cv-btn {
+  margin-top: 20px; display: inline-flex; align-items: center; justify-content: center; gap: 10px;
+  min-height: 52px; padding: 12px 30px; border-radius: 999px; cursor: pointer;
+  background: linear-gradient(180deg, #f6d77c 0%, #d9a93a 55%, #b8862a 100%); color: #0b1d4d;
+  font-weight: 800; font-size: 16px; border: 1px solid #a87a1c;
+  box-shadow: 0 8px 24px rgba(217, 169, 58, .35), inset 0 1px 0 rgba(255, 255, 255, .5);
+  animation: cvPulse 2.4s ease-in-out infinite 1.2s;
+}
+.cv-btn svg { width: 20px; height: 20px; }
+.cv-btn[disabled] { opacity: .6; animation: none; }
+@keyframes cvPulse { 0%, 100% { box-shadow: 0 8px 24px rgba(217, 169, 58, .35), 0 0 0 0 rgba(246, 215, 124, .45); } 50% { box-shadow: 0 8px 24px rgba(217, 169, 58, .35), 0 0 0 10px rgba(246, 215, 124, 0); } }
+.cv-date { margin-top: 16px; font-weight: 700; font-size: 13.5px; color: #fff; }
+body.cover-on { overflow: hidden; }

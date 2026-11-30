@@ -119,7 +119,9 @@
       S = r.settings; T = r.tamu;
       document.title = 'Undangan — ' + displayName(T);
       renderInvite();
+      setCover(T);
     } catch (err) {
+      setCover(null);
       app.innerHTML = hero('Undangan') + '<div class="invite-body"><div class="alert err">' + esc(err.message) + '</div>' +
         '<a class="btn outline block mt-3" href="' + esc(App.siteBase()) + '">Kembali</a></div>';
     }
@@ -283,13 +285,66 @@
       (S.kontak_panitia ? '<br>Kontak panitia: ' + esc(S.kontak_panitia) : '') + '</p>';
   }
 
+  /* ---------------- SAMPUL ---------------- */
+  let coverShown = false;
+  function showCover() {
+    if (coverShown) return;
+    coverShown = true;
+    document.body.classList.add('cover-on');
+    const el = document.createElement('div');
+    el.id = 'cover'; el.className = 'cover';
+    el.innerHTML =
+      '<img class="cv-archer" src="assets/pemanah.webp" alt="" aria-hidden="true"><div class="cv-glow"></div>' +
+      '<div class="cv-inner">' +
+        '<img class="cv-logo" src="' + App.LOGO + '" alt="Logo ITB Tuban">' +
+        '<div class="hp-pre">Rapat Terbuka Senat &amp;</div>' +
+        '<img class="cv-title" src="' + App.TITLE + '" alt="Wisuda Perdana">' +
+        '<div class="cv-rule"><span></span><i></i><span></span></div>' +
+        '<div class="cv-inst">INSTITUT TEKNOLOGI<br>DAN BISNIS TUBAN</div>' +
+        '<div class="cv-prog">Program Sarjana · Tahun Akademik 2025/2026</div>' +
+        '<div class="cv-to" id="cvTo"><div class="k">Kepada Yth.</div><div class="skel"></div><div class="skel" style="width:50%"></div></div>' +
+        '<div class="cv-note">Mohon maaf apabila terdapat kesalahan penulisan nama dan gelar</div>' +
+        '<button class="cv-btn" id="cvBtn" disabled>' +
+          '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="1"/><path d="M3 7l9 6 9-6"/></svg>' +
+          'Buka Undangan</button>' +
+        '<div class="cv-date" id="cvDate"></div>' +
+      '</div>';
+    document.body.appendChild(el);
+    $('#cvBtn').onclick = openCover;
+  }
+  function setCover(t) {
+    const box = $('#cvTo'); if (!box) return;
+    let n, j = '', extra = '';
+    if (t) {
+      n = displayName(t);
+      if (t.kategori === 'Wisudawan') { j = t.prodi || 'Wisudawan'; extra = '<div class="j" style="text-transform:none;font-size:12.5px">beserta Orang Tua/Wali</div>'; }
+      else j = [t.nama && t.jabatan ? t.jabatan : '', t.instansi].filter(Boolean).join(' · ');
+    } else {
+      n = 'Bapak/Ibu/Saudara/i';
+      j = 'Wisudawan & Sivitas Akademika<br>Institut Teknologi dan Bisnis Tuban';
+    }
+    box.innerHTML = '<div class="k">Kepada Yth.</div><div class="n">' + esc(n) + '</div>' +
+      (j ? '<div class="j">' + (t ? esc(j) : j) + '</div>' : '') + extra + '<div class="t">di Tempat</div>';
+    const d = $('#cvDate'); if (d) d.textContent = S.tanggal || '';
+    const b = $('#cvBtn'); if (b) b.disabled = false;
+  }
+  function openCover() {
+    const c = $('#cover'); if (!c) return;
+    window.scrollTo(0, 0);
+    c.classList.add('open');
+    document.body.classList.remove('cover-on');
+    setTimeout(() => c.remove(), 950);
+  }
+
   /* ---------------- START ---------------- */
   window.addEventListener('popstate', start);
   async function start() {
+    showCover();
     const k = new URLSearchParams(location.search).get('k');
     if (k) return loadInvite(k);
     try { S = (await api('info')).settings; } catch (err) { S = {}; toast(err.message, 'err'); }
     renderLanding('wisudawan');
+    setCover(null);
   }
   start();
 })();
