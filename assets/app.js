@@ -132,39 +132,89 @@
     return hari + ', ' + d.getDate() + ' ' + bulan + ' ' + d.getFullYear();
   }
 
-  // Unduh QR sebagai gambar PNG berlabel (nama + kode)
-  function downloadQr(qrEl, t, judulAcara) {
+  // Info kursi: {main, pLabel, pVal}
+  function seatInfo(t) {
+    if (!t || !t.kursi) return null;
+    const w = t.kategori === 'Wisudawan';
+    return { main: t.kursi, pLabel: t.kursiPendamping ? (w ? 'Kursi orang tua/wali (2 kursi)' : 'Kursi pendamping') : '', pVal: t.kursiPendamping || '' };
+  }
+  function seatBoxHtml(t) {
+    const si = seatInfo(t); if (!si) return '';
+    return '<div class="seat-box"><div class="sb-k">Nomor Kursi Anda</div><div class="sb-v">' + esc(si.main) + '</div>' +
+      (si.pVal ? '<div class="sb-p">' + esc(si.pLabel) + ': <b>' + esc(si.pVal) + '</b></div>' : '') + '</div>';
+  }
+
+  function loadImg(src) {
+    return new Promise(res => { const i = new Image(); i.onload = () => res(i); i.onerror = () => res(null); i.src = src; });
+  }
+
+  // Unduh QR sebagai gambar PNG bergaya pamflet (logo, judul, nama, kursi, QR)
+  async function downloadQr(qrEl, t, judulAcara, tanggal) {
     const cv = qrEl.querySelector('canvas');
     const im = qrEl.querySelector('img');
     const src = cv ? cv.toDataURL('image/png') : (im && im.src);
     if (!src) return;
-    const c = document.createElement('canvas');
-    const W = 600, H = 760; c.width = W; c.height = H;
+    const [qr, logo, title] = await Promise.all([loadImg(src), loadImg(LOGO), loadImg(TITLE)]);
+    const W = 720, H = 1180, c = document.createElement('canvas'); c.width = W; c.height = H;
     const g = c.getContext('2d');
-    g.fillStyle = '#ffffff'; g.fillRect(0, 0, W, H);
-    g.fillStyle = '#0f2a4a'; g.fillRect(0, 0, W, 96);
-    g.fillStyle = '#b8893b'; g.fillRect(0, 96, W, 4);
-    g.fillStyle = '#ffffff'; g.textAlign = 'center';
-    g.font = '700 26px "Plus Jakarta Sans", sans-serif'; g.fillText('QR Absensi Wisuda', W / 2, 46);
-    g.font = '500 17px "Plus Jakarta Sans", sans-serif'; g.fillText(judulAcara || '', W / 2, 76, W - 40);
-    const img = new Image();
-    img.onload = () => {
-      g.drawImage(img, 110, 130, 380, 380);
-      g.fillStyle = '#0f2a4a'; g.font = '700 26px "Plus Jakarta Sans", sans-serif';
-      const words = String(displayName(t)).split(' '); let line = '', lines = [];
-      words.forEach(w => { const x = line ? line + ' ' + w : w; if (g.measureText(x).width > W - 60 && line) { lines.push(line); line = w; } else line = x; });
-      lines.push(line);
-      lines.slice(0, 3).forEach((l, i) => g.fillText(l, W / 2, 570 + i * 32));
-      g.fillStyle = '#687385'; g.font = '600 22px monospace'; g.fillText(t.kode, W / 2, 700);
-      const a = document.createElement('a');
-      a.href = c.toDataURL('image/png'); a.download = 'QR-Wisuda-' + t.kode + '.png';
-      document.body.appendChild(a); a.click(); a.remove();
-      toast('QR diunduh. Jika tidak tersimpan, screenshot layar ini.');
-    };
-    img.src = src;
+    // latar biru bercahaya
+    let gr = g.createLinearGradient(0, 0, 0, H); gr.addColorStop(0, '#0d2a7a'); gr.addColorStop(.5, '#0a1f5c'); gr.addColorStop(1, '#050f2c');
+    g.fillStyle = gr; g.fillRect(0, 0, W, H);
+    let rg = g.createRadialGradient(W / 2, 260, 20, W / 2, 260, 420); rg.addColorStop(0, 'rgba(60,120,255,.55)'); rg.addColorStop(1, 'rgba(60,120,255,0)');
+    g.fillStyle = rg; g.fillRect(0, 0, W, H);
+    g.save(); g.globalAlpha = .5;
+    [[60, '#f6d77c', 2], [120, '#82afff', 1.5], [170, '#f6d77c', 1]].forEach(([x, col, lw]) => {
+      g.strokeStyle = col; g.lineWidth = lw;
+      g.beginPath(); g.moveTo(x, 0); g.lineTo(x + 90, H); g.stroke();
+      g.beginPath(); g.moveTo(W - x, 0); g.lineTo(W - x - 90, H); g.stroke();
+    });
+    g.restore();
+    g.strokeStyle = 'rgba(217,169,58,.8)'; g.lineWidth = 2; g.strokeRect(18, 18, W - 36, H - 36);
+    g.textAlign = 'center';
+    if (logo) g.drawImage(logo, W / 2 - 42, 44, 84, 84);
+    g.fillStyle = '#f6d77c'; g.font = '600 24px Cinzel, Georgia, serif'; g.fillText('Rapat Terbuka Senat &', W / 2, 168);
+    if (title) { const tw = 470, th = tw * title.height / title.width; g.drawImage(title, W / 2 - tw / 2, 180, tw, th); }
+    g.fillStyle = '#ffffff'; g.font = '700 22px "Plus Jakarta Sans", sans-serif';
+    g.fillText(tanggal || 'Institut Teknologi dan Bisnis Tuban', W / 2, 368);
+    // kartu putih
+    const cx = 70, cy = 400, cw = W - 140, ch = 700;
+    g.fillStyle = '#ffffff'; g.fillRect(cx, cy, cw, ch);
+    g.fillStyle = '#d9a93a'; g.fillRect(cx, cy, cw, 5);
+    g.fillStyle = '#687385'; g.font = '600 18px "Plus Jakarta Sans", sans-serif'; g.fillText('QR ABSENSI · TUNJUKKAN SAAT REGISTRASI', W / 2, cy + 44);
+    if (qr) g.drawImage(qr, W / 2 - 160, cy + 64, 320, 320);
+    g.fillStyle = '#0f2a4a'; g.font = '700 28px "Plus Jakarta Sans", sans-serif';
+    const words = String(displayName(t)).split(' '); let line = '', lines = [];
+    words.forEach(w => { const x = line ? line + ' ' + w : w; if (g.measureText(x).width > cw - 50 && line) { lines.push(line); line = w; } else line = x; });
+    lines.push(line); lines = lines.slice(0, 2);
+    lines.forEach((l, i) => g.fillText(l, W / 2, cy + 428 + i * 34));
+    const si = seatInfo(t);
+    let y = cy + 428 + lines.length * 34 + 16;
+    if (si) {
+      g.fillStyle = '#0d2a7a'; g.fillRect(cx + 60, y, cw - 120, si.pVal ? 128 : 96);
+      g.fillStyle = '#f6d77c'; g.font = '700 15px "Plus Jakarta Sans", sans-serif'; g.fillText('NOMOR KURSI', W / 2, y + 26);
+      g.font = '700 46px Cinzel, Georgia, serif'; g.fillText(si.main, W / 2, y + 76);
+      if (si.pVal) { g.fillStyle = '#d6def3'; g.font = '600 17px "Plus Jakarta Sans", sans-serif'; g.fillText(si.pLabel + ': ' + si.pVal, W / 2, y + 110); }
+      y += (si.pVal ? 128 : 96) + 34;
+    } else y += 20;
+    g.fillStyle = '#687385'; g.font = '700 22px monospace'; g.fillText(t.kode, W / 2, Math.min(y + 6, cy + ch - 24));
+    const a = document.createElement('a');
+    a.href = c.toDataURL('image/png'); a.download = 'QR-Wisuda-' + t.kode + '.png';
+    document.body.appendChild(a); a.click(); a.remove();
+    toast('QR diunduh. Jika tidak tersimpan, screenshot layar ini.');
   }
 
-  const LOGO = 'assets/logo-itb.png';
+  const LOGO = 'assets/logo-itb-tuban.webp';
+  const TITLE = 'assets/wisuda-perdana.webp';
+  function heroHtml(S) {
+    return '<div class="hero-perdana"><div class="sparkle"></div><div class="floor"></div>' +
+      '<img class="hp-logo" src="' + LOGO + '" alt="Logo ITB Tuban">' +
+      '<div class="hp-pre">Rapat Terbuka Senat &amp;</div>' +
+      '<img class="hp-title" src="' + TITLE + '" alt="Wisuda Perdana">' +
+      '<div class="hp-pill"><span class="a">INSTITUT TEKNOLOGI<br>DAN BISNIS TUBAN</span><i></i><span class="b">Founder of Change:<br>The Trend Setters</span></div>' +
+      (S && S.tanggal ? '<div class="hp-date">' + esc(S.tanggal) + '</div>' : '') +
+      '<div class="hp-tag">The Change Maker Assembly Here</div></div>';
+  }
+
 
   const icon = {
     calendar: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="5" width="18" height="16" rx="1"/><path d="M16 3v4M8 3v4M3 10h18"/></svg>',
@@ -178,5 +228,5 @@
     user: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg>'
   };
 
-  window.App = { $, $$, esc, api, store, toast, modal, confirmBox, busy, siteBase, inviteUrl, displayName, displaySub, initials, katBadge, konfBadge, hadirBadge, makeQR, pct, icon, fmtTanggal, downloadQr, LOGO };
+  window.App = { $, $$, esc, api, store, toast, modal, confirmBox, busy, siteBase, inviteUrl, displayName, displaySub, initials, katBadge, konfBadge, hadirBadge, makeQR, pct, icon, fmtTanggal, downloadQr, LOGO, TITLE, seatInfo, seatBoxHtml, heroHtml };
 })();

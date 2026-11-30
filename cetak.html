@@ -7,12 +7,12 @@
 <title>Cetak QR Undangan</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="assets/style.css">
 </head>
 <body>
 <header class="topbar no-print">
-  <div class="wrap wide"><div class="brand-mark">W</div>
+  <div class="wrap wide"><img class="brand-logo2" src="assets/logo-itb-tuban.webp" alt="ITB Tuban">
     <div class="grow"><div class="title">Cetak QR Undangan</div><div class="sub">Untuk undangan cetak (hardfile)</div></div></div>
 </header>
 <main class="wrap wide" id="app"></main>
@@ -54,10 +54,12 @@
       '<button class="btn gold" id="pr">Cetak / Simpan PDF</button></div></div>' +
       '<div class="print-grid mt-3 ' + (opt.size === 'sm' ? 'size-sm' : '') + '" id="grid">' + items.map(x =>
         '<div class="qr-card"><div class="qc-cat">' + katBadge(x.kategori) + '</div>' +
+        '<div class="qc-head"><img src="assets/logo-itb-tuban.webp" alt=""><span>WISUDA PERDANA ITB TUBAN</span></div>' +
         '<div class="qc-name">' + esc(displayName(x)) + '</div>' +
         '<div class="qc-sub">' + esc(x.nama ? [x.jabatan, x.instansi].filter(Boolean).join(' — ') : x.instansi) + '</div>' +
         '<div class="qc-qr" data-u="' + esc(inviteUrl(x.kode)) + '"></div>' +
-        '<div class="qc-kode">' + esc(x.kode) + '</div>' +
+        (x.kursi ? '<div class="qc-seat">KURSI ' + esc(x.kursi) + (x.kursiPendamping ? '<small>+ ' + esc(x.kursiPendamping) + '</small>' : '') + '</div>' : '') +
+        '<div class="qc-kode mt-1">' + esc(x.kode) + '</div>' +
         '<div class="qc-foot">Scan untuk konfirmasi · Tunjukkan saat registrasi</div></div>').join('') + '</div>';
     const px = opt.size === 'sm' ? 114 : 152;
     $$('.qc-qr').forEach(el => makeQR(el, el.dataset.u, px));

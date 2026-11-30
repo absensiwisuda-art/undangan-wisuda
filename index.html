@@ -7,10 +7,10 @@
 <title>Undangan Wisuda ITB Tuban</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Cormorant+Garamond:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="assets/style.css">
 </head>
-<body>
+<body class="perdana">
 
 <div id="app" class="wrap" style="padding-top:20px;padding-bottom:40px">
   <div class="loading-screen"><div><span class="spinner"></span><div class="mt-2 small">Memuat undangan…</div></div></div>
@@ -28,14 +28,7 @@
   let T = null;        // data tamu
   let sivitasList = null;
 
-  function hero(title) {
-    return '<div class="invite-hero">' +
-      '<div class="eyebrow">' + esc(title || 'Undangan') + '</div>' +
-      '<h1>' + esc(S.nama_acara || 'Wisuda ITB Tuban') + '</h1>' +
-      (S.subjudul ? '<div class="subtitle">' + esc(S.subjudul) + '</div>' : '') +
-      '<div class="ornament"><span></span><i></i><span></span></div>' +
-    '</div>';
-  }
+  function hero() { return App.heroHtml(S); }
 
   function detailList() {
     const rows = [];
@@ -146,6 +139,7 @@
         '<div class="to-name">' + esc(nama) + '</div>' +
         (role ? '<div class="to-role">' + role + '</div>' : '') +
         (w ? '<div class="to-family">beserta Orang Tua/Wali</div>' : (T.jumlahUndangan > 1 ? '<div class="to-family">Undangan untuk ' + T.jumlahUndangan + ' orang</div>' : '')) +
+        App.seatBoxHtml(T) +
         '<p class="center small muted mt-3" style="margin-bottom:0">Dengan hormat, kami mengundang ' + (w ? 'Saudara/i beserta orang tua/wali' : 'Bapak/Ibu') + ' untuk menghadiri acara:</p>' +
         detailList() +
       '</div>' +
@@ -182,10 +176,11 @@
       '<p class="small muted mt-0">Tunjukkan QR ini kepada panitia di meja registrasi. Simpan atau screenshot layar ini.</p>' +
       '<div class="qr-frame mt-2"><div id="qr"></div></div>' +
       '<div class="kode-text">' + esc(T.kode) + '</div>' +
+      (T.kursi ? '<div class="mt-1 small">Kursi <span class="seat-inline">' + esc(T.kursi) + '</span>' + (T.kursiPendamping ? ' · ' + (T.kategori === 'Wisudawan' ? 'orang tua' : 'pendamping') + ' <span class="seat-inline">' + esc(T.kursiPendamping) + '</span>' : '') + '</div>' : '') +
       (T.statusHadir === 'Hadir' ? '<div class="mt-2"><span class="badge ok">✓ Sudah tercatat hadir ' + esc(T.jamHadir) + '</span></div>' : '') +
       '<div class="btn-row mt-3"><button class="btn outline" id="saveQr">Simpan QR</button><button class="btn outline" id="shareBtn">Bagikan link</button></div>';
     makeQR($('#qr'), inviteUrl(T.kode), 230);
-    $('#saveQr').onclick = () => App.downloadQr($('#qr'), T, S.nama_acara);
+    $('#saveQr').onclick = () => App.downloadQr($('#qr'), T, S.nama_acara, S.tanggal);
     $('#shareBtn').onclick = shareLink;
   }
 

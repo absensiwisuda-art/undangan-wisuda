@@ -8,14 +8,14 @@
 <title>Admin — Undangan Wisuda</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Cormorant+Garamond:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="assets/style.css">
 </head>
 <body>
 
 <header class="topbar">
   <div class="wrap wide">
-    <div class="brand-mark">W</div>
+    <img class="brand-logo2" src="assets/logo-itb-tuban.webp" alt="ITB Tuban">
     <div class="grow"><div class="title">Admin Undangan</div><div class="sub" id="evName">Wisuda ITB Tuban</div></div>
     <div class="actions">
       <button class="btn sm light hidden" id="refresh" title="Muat ulang">↻</button>
@@ -140,7 +140,7 @@
     const q = F.q.toLowerCase().trim();
     return D.list.filter(x =>
       (!F.kat || x.kategori === F.kat) && (!F.konf || x.statusKonfirmasi === F.konf) && (!F.hadir || x.statusHadir === F.hadir) &&
-      (!q || [x.nama, x.jabatan, x.instansi, x.nim, x.kode, x.kelompok, x.prodi].join(' ').toLowerCase().indexOf(q) >= 0));
+      (!q || [x.nama, x.jabatan, x.instansi, x.nim, x.kode, x.kelompok, x.prodi, x.kursi].join(' ').toLowerCase().indexOf(q) >= 0));
   }
   function drawList() {
     const list = filtered();
@@ -152,7 +152,7 @@
   function itemHtml(x) {
     return '<button class="item" data-k="' + esc(x.kode) + '"><div class="avatar">' + esc(App.initials(displayName(x))) + '</div><div class="grow">' +
       '<div class="i-name">' + esc(displayName(x)) + '</div><div class="i-sub">' + esc(displaySub(x)) + '</div>' +
-      '<div class="row flexwrap mt-1" style="gap:6px">' + katBadge(x.kategori) + konfBadge(x.statusKonfirmasi) + hadirBadge(x.statusHadir, x.jamHadir) +
+      '<div class="row flexwrap mt-1" style="gap:6px">' + katBadge(x.kategori) + (x.kursi ? '<span class="badge seat">' + esc(x.kursi) + '</span>' : '') + konfBadge(x.statusKonfirmasi) + hadirBadge(x.statusHadir, x.jamHadir) +
       (x.jenis === 'Cetak' ? '<span class="badge muted">Cetak</span>' : '') + '</div></div><span class="chev">' + icon.chev + '</span></button>';
   }
   function bindItems(el) { $$('[data-k]', el).forEach(b => b.onclick = () => editModal(D.list.find(x => x.kode === b.dataset.k))); }
@@ -181,6 +181,7 @@
       '<div class="grid-2">' + opt('e_kat', 'Kategori', ['VVIP', 'VIP', 'Sivitas', 'Wisudawan'], x.kategori) + opt('e_jen', 'Jenis undangan', ['Cetak', 'Digital'], x.jenis) + '</div>' +
       inp('e_nama', 'Nama', x.nama) + inp('e_jab', 'Jabatan', x.jabatan) + inp('e_ins', 'Instansi', x.instansi) +
       '<div class="grid-2">' + inp('e_kel', 'Kelompok', x.kelompok) + inp('e_jml', 'Jumlah orang diundang', x.jumlahUndangan, 'number') + '</div>' +
+      '<div class="grid-2">' + inp('e_kursi', 'Nomor kursi', x.kursi) + inp('e_kp', 'Kursi pendamping / orang tua', x.kursiPendamping) + '</div>' +
       '<div id="wisFields" class="' + (x.kategori === 'Wisudawan' ? '' : 'hidden') + '"><div class="grid-2">' + inp('e_nim', 'NIM', x.nim) + inp('e_prodi', 'Program studi', x.prodi) + '</div>' +
       '<div class="grid-2">' + inp('e_bapak', 'Nama bapak', x.namaBapak) + inp('e_ibu', 'Nama ibu (verifikasi)', x.namaIbu) + '</div></div>' +
       '<hr class="divider"><div class="section-label">Konfirmasi & kehadiran</div>' +
@@ -194,11 +195,12 @@
     $('#e_kat', el).onchange = e => $('#wisFields', el).classList.toggle('hidden', e.target.value !== 'Wisudawan');
     const cp = $('#cp', el); if (cp) cp.onclick = () => copy(inviteUrl(x.kode));
     const mq = $('#mQr', el);
-    if (mq) { App.makeQR(mq, inviteUrl(x.kode), 224); $('#dlQr', el).onclick = () => App.downloadQr(mq, x, D.settings.nama_acara); }
+    if (mq) { App.makeQR(mq, inviteUrl(x.kode), 224); $('#dlQr', el).onclick = () => App.downloadQr(mq, x, D.settings.nama_acara, D.settings.tanggal); }
     $('#save', el).onclick = () => busy($('#save', el), async () => {
       const fields = {
         kategori: $('#e_kat', el).value, jenis: $('#e_jen', el).value, nama: $('#e_nama', el).value, jabatan: $('#e_jab', el).value,
         instansi: $('#e_ins', el).value, kelompok: $('#e_kel', el).value, jumlahUndangan: $('#e_jml', el).value,
+        kursi: $('#e_kursi', el).value, kursiPendamping: $('#e_kp', el).value,
         nim: $('#e_nim', el).value, prodi: $('#e_prodi', el).value, namaBapak: $('#e_bapak', el).value, namaIbu: $('#e_ibu', el).value,
         statusKonfirmasi: $('#e_konf', el).value, jumlahKonfirmasi: $('#e_jk', el).value, namaWakil: $('#e_wakil', el).value,
         statusHadir: $('#e_hadir', el).value, jumlahDatang: $('#e_jd', el).value, catatan: $('#e_cat', el).value

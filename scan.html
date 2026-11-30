@@ -8,14 +8,14 @@
 <title>Scan Absensi — Panitia</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Cormorant+Garamond:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="assets/style.css">
 </head>
 <body class="scan-body">
 
 <header class="topbar">
   <div class="wrap">
-    <div class="brand-mark">W</div>
+    <img class="brand-logo2" src="assets/logo-itb-tuban.webp" alt="ITB Tuban">
     <div class="grow"><div class="title">Scan Absensi</div><div class="sub" id="petugasLbl">Panitia registrasi</div></div>
     <div class="actions"><button class="btn sm light hidden" id="logout">Keluar</button></div>
   </div>
@@ -181,6 +181,8 @@
       body =
         '<div class="row" style="align-items:flex-start"><div class="grow"><div class="r-name">' + esc(displayName(t)) + '</div>' +
         '<div class="small muted mt-1">' + esc(displaySub(t)) + '</div></div>' + katBadge(t.kategori) + '</div>' +
+        (t.kursi ? '<div class="r-seat"><div><div class="k">Kursi</div><div class="v">' + esc(t.kursi) + '</div></div>' +
+          (t.kursiPendamping ? '<div class="p">' + (w ? 'Orang tua/wali (2 kursi)' : 'Pendamping') + ':<br><b style="color:#f6d77c;font-size:15px">' + esc(t.kursiPendamping) + '</b></div>' : '') + '</div>' : '') +
         '<div class="kv"><div class="k">Konfirmasi</div><div class="v">' + konf + '</div>' +
         '<div class="k">Undangan</div><div class="v">' + t.jumlahUndangan + ' orang' + (w ? ' (wisudawan + orang tua)' : '') + '</div></div>' +
         (t.statusHadir === 'Hadir' ?
@@ -253,7 +255,7 @@
           const r = await api('cariTamu', { pin: sess.pin, q: q.value });
           out.innerHTML = r.list.length ? r.list.map(x =>
             '<button class="item" data-k="' + esc(x.kode) + '"><div class="grow"><div class="i-name">' + esc(displayName(x)) + '</div>' +
-            '<div class="i-sub">' + esc(displaySub(x)) + '</div><div class="row mt-1" style="gap:6px">' + katBadge(x.kategori) + App.hadirBadge(x.statusHadir, x.jamHadir) + '</div></div>' +
+            '<div class="i-sub">' + esc(displaySub(x)) + '</div><div class="row mt-1" style="gap:6px">' + katBadge(x.kategori) + (x.kursi ? '<span class="badge seat">' + esc(x.kursi) + '</span>' : '') + App.hadirBadge(x.statusHadir, x.jamHadir) + '</div></div>' +
             '<span class="chev">' + icon.chev + '</span></button>').join('') : '<p class="small muted center">Tidak ditemukan.</p>';
           $$('[data-k]', out).forEach(b => b.onclick = () => { m.close(); process(b.dataset.k); });
         } catch (err) { out.innerHTML = '<div class="alert err">' + esc(err.message) + '</div>'; }
