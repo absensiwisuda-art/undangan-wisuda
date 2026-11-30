@@ -67,9 +67,7 @@
   function paneWisudawan() {
     $('#pane').innerHTML =
       '<form id="fW">' +
-        '<div class="field"><label for="nim">NIM</label><input class="input" id="nim" inputmode="numeric" autocomplete="off" placeholder="Contoh: 22-0101-004" required></div>' +
-        '<div class="field"><label for="ibu">Nama ibu kandung</label><input class="input" id="ibu" autocomplete="off" placeholder="Sesuai data yudisium" required>' +
-        '<div class="hint">Digunakan untuk memastikan undangan dibuka oleh pemiliknya.</div></div>' +
+        '<div class="field"><label for="nim">NIM</label><input class="input" id="nim" inputmode="numeric" autocomplete="off" placeholder="Contoh: 22-0101-004" required><div class="hint">Masukkan NIM sesuai data yudisium.</div></div>' +
         '<div id="errW"></div>' +
         '<button class="btn block" type="submit">Buka Undangan</button>' +
       '</form>';
@@ -79,7 +77,7 @@
       busy(btn, async () => {
         $('#errW').innerHTML = '';
         try {
-          const r = await api('cariWisudawan', { nim: $('#nim').value, ibu: $('#ibu').value });
+          const r = await api('cariWisudawan', { nim: $('#nim').value });
           go(r.kode);
         } catch (err) {
           $('#errW').innerHTML = '<div class="alert err" style="margin-bottom:12px">' + esc(err.message) + '</div>';
