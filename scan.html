@@ -41,7 +41,7 @@
         '<h2>Halaman scan kehadiran</h2>' +
         '<p class="small muted">Masukkan nama Anda dan PIN panitia.</p>' +
         '<form id="fL">' +
-          '<div class="field"><label for="pt">Nama petugas</label><input class="input" id="pt" placeholder="Contoh: Meja 1 – Reni" required value="' + esc(store.local.get('scan_petugas', '')) + '"></div>' +
+          '<div class="field"><label for="pt">Nama petugas</label><input class="input" id="pt" placeholder="Contoh: Admin-1" required value="' + esc(store.local.get('scan_petugas', '')) + '"></div>' +
           '<div class="field"><label for="pin">PIN</label><input class="input pin" id="pin" type="password" inputmode="numeric" autocomplete="off" required></div>' +
           (err ? '<div class="alert err" style="margin-bottom:12px">' + esc(err) + '</div>' : '') +
           '<button class="btn block" type="submit">Masuk</button>' +
