@@ -138,9 +138,11 @@
   }
   function filtered() {
     const q = F.q.toLowerCase().trim();
+    const qd = /^[0-9\s-]+$/.test(q) ? q.replace(/[^0-9]/g, '') : '';   // NIM boleh tanpa strip
     return D.list.filter(x =>
       (!F.kat || x.kategori === F.kat) && (!F.konf || x.statusKonfirmasi === F.konf) && (!F.hadir || x.statusHadir === F.hadir) &&
-      (!q || [x.nama, x.jabatan, x.instansi, x.nim, x.kode, x.kelompok, x.prodi, x.kursi].join(' ').toLowerCase().indexOf(q) >= 0));
+      (!q || [x.nama, x.jabatan, x.instansi, x.nim, x.kode, x.kelompok, x.prodi, x.kursi].join(' ').toLowerCase().indexOf(q) >= 0 ||
+        (qd.length >= 4 && String(x.nim || '').replace(/[^0-9]/g, '').indexOf(qd) >= 0)));
   }
   function drawList() {
     const list = filtered();
