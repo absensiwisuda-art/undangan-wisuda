@@ -502,7 +502,7 @@ body.perdana .section-label { color: #a87a1c; }
 /* siluet patung pemanah (request Rektor) */
 .hero-perdana .hp-archer {
   position: absolute; z-index: -1; pointer-events: none;
-  left: 50%; bottom: 0; height: 92%; width: auto; transform: translateX(-38%);
+  left: 0; bottom: 0; width: 100%; height: 92%; object-fit: contain; object-position: center bottom;
   opacity: .34; mix-blend-mode: screen;
 }
 .qr-card { overflow: hidden; }
@@ -557,7 +557,7 @@ body.perdana .item:hover { border-color: var(--gold-2); }
 }
 .cover::before { left: -4%; transform: skewX(-12deg); }
 .cover::after { right: -4%; transform: scaleX(-1) skewX(-12deg); }
-.cover .cv-archer { position: fixed; z-index: -1; left: 50%; bottom: 0; height: 78vh; transform: translateX(-36%); opacity: .22; mix-blend-mode: screen; pointer-events: none; }
+.cover .cv-archer { position: fixed; z-index: -1; left: 0; bottom: 0; width: 100vw; height: 78vh; object-fit: contain; object-position: center bottom; opacity: .24; mix-blend-mode: screen; pointer-events: none; }
 .cover .cv-glow { position: fixed; left: 0; right: 0; bottom: 0; height: 120px; z-index: -1; pointer-events: none;
   background: radial-gradient(55% 100% at 50% 100%, rgba(246, 205, 110, .45), transparent 70%); }
 .cv-inner { width: 100%; max-width: 420px; text-align: center; animation: cvIn 1s ease both; }
